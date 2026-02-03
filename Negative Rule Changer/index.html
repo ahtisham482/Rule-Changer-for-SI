@@ -1263,6 +1263,63 @@
                 let using14DayData = false;
                 let needs14DayWarning = false;
 
+                // UNRELIABLE DATA DETECTION:
+                // Check raw data for unreliable conditions BEFORE calculation
+                const convPercent7 = csvProduct7Day.conversionRate * 100;
+                const clicks7 = csvProduct7Day.clicks || 0;
+
+                // Fallback to 14-day if: clicks <= 3 OR conversion > 50%
+                // These indicate statistically unreliable data
+                if (clicks7 <= 3 || convPercent7 > 50) {
+                    if (csvProduct14Day && csvProduct14Day.conversionRate > 0) {
+                        // Check if 14-day also has insufficient data
+                        const clicks14 = csvProduct14Day.clicks || 0;
+                        if (clicks14 <= 3) {
+                            noDataProducts.push(group);
+                            results.push({
+                                ...group,
+                                csvData: csvProduct7Day,
+                                status: 'insufficient_data',
+                                statusText: 'Not enough clicks (≤3) in both 7-day and 14-day data',
+                                newCampaignClicks: null,
+                                newAsinClicks: null,
+                                campaignCriteriaAvailable: true,
+                                asinCriteriaAvailable: true,
+                                currentCampaignCriteria,
+                                currentAsinCriteria,
+                                currentCampaignAcos,
+                                currentAsinAcos
+                            });
+                            return;
+                        }
+                        csvProduct = csvProduct14Day;
+                        using14DayData = true;
+                    } else if (clicks7 <= 3) {
+                        // No 14-day data available and 7-day insufficient
+                        noDataProducts.push(group);
+                        results.push({
+                            ...group,
+                            csvData: csvProduct7Day,
+                            status: 'insufficient_data',
+                            statusText: 'Not enough clicks (≤3) - upload 14-day data',
+                            newCampaignClicks: null,
+                            newAsinClicks: null,
+                            campaignCriteriaAvailable: true,
+                            asinCriteriaAvailable: true,
+                            currentCampaignCriteria,
+                            currentAsinCriteria,
+                            currentCampaignAcos,
+                            currentAsinAcos
+                        });
+                        return;
+                    }
+                    // If only high conversion but clicks > 3 and no 14-day, we can still proceed
+                    // but log a warning
+                    if (convPercent7 > 50 && !csvProduct14Day) {
+                        needs14DayWarning = true;
+                    }
+                }
+
                 // Calculate click thresholds for conversion rules
                 if (csvProduct.conversionRate > 0) {
                     const conversionPercent = csvProduct.conversionRate * 100;
@@ -1273,22 +1330,6 @@
 
                     // ASIN level: Multiply by 3 first, then round
                     let tempAsinClicks = Math.round(clicksForOneOrder * 3);
-
-                    // Check if calculated clicks are less than 3 (minimum threshold)
-                    if (tempCampaignClicks < 3) {
-                        if (csvProduct14Day && csvProduct14Day.conversionRate > 0) {
-                            // Use 14-day data for more reliable calculation
-                            csvProduct = csvProduct14Day;
-                            using14DayData = true;
-                            const conv14 = csvProduct14Day.conversionRate * 100;
-                            const clicks14 = 100 / conv14;
-                            tempCampaignClicks = Math.round(clicks14);
-                            tempAsinClicks = Math.round(clicks14 * 3);
-                        } else {
-                            // No 14-day data available - set warning
-                            needs14DayWarning = true;
-                        }
-                    }
 
                     newCampaignClicks = tempCampaignClicks;
                     newAsinClicks = tempAsinClicks;

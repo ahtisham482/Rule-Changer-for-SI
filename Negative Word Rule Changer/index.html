@@ -1066,7 +1066,40 @@
 
                 if (rule.type === 'conversion') {
                     let activeProd = prod;
-                    // Logic: 0 order handling
+                    
+                    // UNRELIABLE DATA DETECTION:
+                    // Check raw data for unreliable conditions BEFORE calculation
+                    const convPercent7 = prod.conversionRate * 100;
+                    const clicks7 = prod.clicks || 0;
+                    
+                    // Fallback to 14-day if: clicks <= 3 OR conversion > 50%
+                    // These indicate statistically unreliable data
+                    if (clicks7 <= 3 || convPercent7 > 50) {
+                        if (prod14 && prod14.conversionRate > 0) {
+                            // Check if 14-day also has insufficient data
+                            const clicks14 = prod14.clicks || 0;
+                            if (clicks14 <= 3) {
+                                result.status = 'insufficient_data';
+                                result.statusText = 'Not enough clicks (≤3) in both 7-day and 14-day data';
+                                results.push(result);
+                                return;
+                            }
+                            activeProd = prod14;
+                            result.is14Day = true;
+                        } else if (clicks7 <= 3) {
+                            // No 14-day data available and 7-day insufficient
+                            result.status = 'insufficient_data';
+                            result.statusText = 'Not enough clicks (≤3) - upload 14-day data';
+                            results.push(result);
+                            return;
+                        }
+                        // If only high conversion but clicks > 3 and no 14-day, log warning
+                        if (convPercent7 > 50 && !prod14) {
+                            result.needs14Day = true;
+                        }
+                    }
+                    
+                    // Logic: 0 order handling (only if not already using 14-day)
                     if (activeProd.conversionRate <= 0) {
                         if (prod14 && prod14.conversionRate > 0) {
                             activeProd = prod14;
@@ -1085,17 +1118,6 @@
                     const clicksPerOrder = 100 / convPercent; // 100 / 28.57 = 3.5
                     let targetClicks = Math.round(clicksPerOrder * 3); // 10.5 -> 11
 
-                    // Low clicks threshold check
-                    if (targetClicks < 3 && !result.is14Day) {
-                        if (prod14 && prod14.conversionRate > 0) {
-                            const c14 = prod14.conversionRate * 100;
-                            const cpo14 = 100 / c14;
-                            targetClicks = Math.round(cpo14 * 3);
-                            result.is14Day = true;
-                        } else {
-                            result.needs14Day = true;
-                        }
-                    }
                     result.newClicks = targetClicks;
 
                     // Flexible Criteria Matching

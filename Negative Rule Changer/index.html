@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Negative Rule Changer | Scale Insights</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --bg-hover: #243044;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --info: #3b82f6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #2d3a4f;
+            --gradient-1: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            --gradient-2: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Steps Indicator */
+        .steps-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--bg-card);
+            border-radius: 50px;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .step-item.active {
+            background: var(--gradient-1);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .step-item.completed {
+            background: var(--success);
+            border-color: transparent;
+            color: white;
+        }
+
+        .step-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-title .icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--gradient-1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        /* File Upload */
+        .upload-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .upload-zone.has-file {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-zone input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.6;
+        }
+
+        .upload-zone h3 {
+            font-size: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-zone p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .file-name {
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.875rem 2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px var(--accent-glow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            filter: brightness(1.1);
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-top: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-secondary);
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover td {
+            background: var(--bg-hover);
+        }
+
+        td {
+            font-size: 0.95rem;
+        }
+
+        .value-change {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .old-value {
+            color: var(--text-muted);
+            text-decoration: line-through;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .arrow {
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .new-value {
+            color: var(--success);
+            font-weight: 600;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .no-change {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* ACOS Input */
+        .acos-input {
+            width: 80px;
+            padding: 0.5rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .acos-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .badge-error {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--error);
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+        }
+
+        .badge-neutral {
+            background: rgba(156, 163, 175, 0.15);
+            color: #9ca3af;
+        }
+
+        /* Split ACOS Input Groups */
+        .acos-cell {
+            min-width: 180px;
+        }
+
+        .acos-input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .acos-input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .acos-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            min-width: 60px;
+            font-weight: 500;
+        }
+
+        .acos-current {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            min-width: 40px;
+            text-align: right;
+        }
+
+        .acos-input-group .acos-input {
+            width: 60px;
+            padding: 0.35rem;
+            font-size: 0.85rem;
+        }
+
+        /* No data styling */
+        .no-data {
+            color: #9ca3af;
+            font-style: italic;
+            font-size: 0.9rem;
+        }
+
+        /* Clickable badge styling */
+        .badge-clickable {
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .badge-clickable:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        }
+
+        /* Highlight zone animation for 14-day upload */
+        .highlight-zone {
+            animation: pulseHighlight 1.5s ease-in-out infinite;
+            border-color: var(--accent) !important;
+        }
+
+        @keyframes pulseHighlight {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 0 0 10px rgba(99, 102, 241, 0);
+            }
+        }
+
+        /* Summary Section */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-card {
+            background: var(--bg-secondary);
+            padding: 1.25rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .summary-card .number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .summary-card .label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .summary-card.success .number {
+            color: var(--success);
+        }
+
+        .summary-card.warning .number {
+            color: var(--warning);
+        }
+
+        .summary-card.info .number {
+            color: var(--info);
+        }
+
+        .summary-card.error .number {
+            color: var(--error);
+        }
+
+        /* Hidden Sections */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 1rem 1.25rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: var(--warning);
+        }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: var(--info);
+        }
+
+        .alert-icon {
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-text {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Product Cards for Issues */
+        .issue-list {
+            margin-top: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .issue-item {
+            padding: 0.75rem 1rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            border-left: 3px solid var(--warning);
+        }
+
+        .issue-item.error-item {
+            border-left-color: var(--error);
+        }
+
+        .issue-item.info-item {
+            border-left-color: var(--info);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.75rem;
+            }
+
+            .steps-indicator {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-container {
+                font-size: 0.85rem;
+            }
+
+            th,
+            td {
+                padding: 0.75rem 0.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🚫 Negative Rule Changer</h1>
+            <p>Update your Scale Insights negative rules with the latest product conversion data</p>
+        </header>
+
+        <!-- Steps Indicator -->
+        <div class="steps-indicator">
+            <div class="step-item active" id="step1-indicator">
+                <div class="step-number">1</div>
+                <span>Upload Files</span>
+            </div>
+            <div class="step-item" id="step2-indicator">
+                <div class="step-number">2</div>
+                <span>Review & Edit</span>
+            </div>
+            <div class="step-item" id="step3-indicator">
+                <div class="step-number">3</div>
+                <span>Download</span>
+            </div>
+        </div>
+
+        <!-- Step 1: Upload Files -->
+        <section id="step1" class="step-section">
+            <div class="card">
+                <div class="card-title">
+                    <div class="icon">📁</div>
+                    Upload Your Files
+                </div>
+
+                <div class="upload-grid">
+                    <label class="upload-zone" id="rulesZone">
+                        <input type="file" id="rulesFile" accept=".xlsx,.xls">
+                        <div class="upload-icon">📊</div>
+                        <h3>Bulk Negative Rules Template</h3>
+                        <p>Excel file (.xlsx) with your negative rules</p>
+                        <div class="file-name hidden" id="rulesFileName"></div>
+                    </label>
+
+                    <label class="upload-zone" id="productsZone">
+                        <input type="file" id="productsFile" accept=".csv">
+                        <div class="upload-icon">📈</div>
+                        <h3>7-Day Products Data</h3>
+                        <p>CSV file with last 7 days product data</p>
+                        <div class="file-name hidden" id="productsFileName"></div>
+                    </label>
+
+                    <label class="upload-zone" id="products14DayZone">
+                        <input type="file" id="products14DayFile" accept=".csv">
+                        <div class="upload-icon">📅</div>
+                        <h3>14-Day Products Data (Optional)</h3>
+                        <p>For products with high conversion (&gt;40%) or low clicks (&lt;3)</p>
+                        <div class="file-name hidden" id="products14DayFileName"></div>
+                    </label>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-primary" id="processBtn" disabled>
+                        🔍 Process Files
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 2: Review & Edit -->
+        <section id="step2" class="step-section hidden">
+            <div class="card">
+                <div class="card-title">
+                    <div class="icon">✏️</div>
+                    Review & Edit Changes
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="summary-grid" id="summaryGrid">
+                    <div class="summary-card success">
+                        <div class="number" id="successCount">0</div>
+                        <div class="label">Products to Update</div>
+                    </div>
+                    <div class="summary-card warning">
+                        <div class="number" id="warningCount">0</div>
+                        <div class="label">Missing Criteria</div>
+                    </div>
+                    <div class="summary-card info">
+                        <div class="number" id="notFoundCount">0</div>
+                        <div class="label">Not in CSV</div>
+                    </div>
+                    <div class="summary-card info">
+                        <div class="number" id="noDataCount">0</div>
+                        <div class="label">No Data</div>
+                    </div>
+                </div>
+
+                <!-- Issues Alerts -->
+                <div id="issuesContainer"></div>
+
+                <!-- Products Table -->
+                <div class="table-container">
+                    <table id="productsTable">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>ASIN</th>
+                                <th>Campaign Clicks</th>
+                                <th>ASIN Clicks</th>
+                                <th>ACOS % (Optional)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="actions">
+                    <button class="btn btn-secondary" id="backBtn">
+                        ← Back
+                    </button>
+                    <button class="btn btn-primary" id="applyBtn">
+                        ✅ Apply Changes & Download
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 3: Download -->
+        <section id="step3" class="step-section hidden">
+            <div class="card" style="text-align: center;">
+                <div class="card-title" style="justify-content: center;">
+                    <div class="icon">🎉</div>
+                    Changes Applied Successfully!
+                </div>
+
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+                    Your updated Bulk Negative Rules Template is ready to download.
+                </p>
+
+                <div id="finalSummary" style="margin-bottom: 2rem;"></div>
+
+                <div class="actions">
+                    <button class="btn btn-secondary" id="backToReviewBtn">
+                        ← Back to Review
+                    </button>
+                    <button class="btn btn-success" id="downloadBtn">
+                        ⬇️ Download Updated File
+                    </button>
+                    <button class="btn btn-secondary" id="restartBtn">
+                        🔄 Start Over
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Global State
+        let rulesWorkbook = null;
+        let productsData = [];
+        let productsData14Day = []; // 14-day data for high conversion products
+        let productRules = [];
+        let criteriaProfiles = [];
+        let criteriaClickNumbers = []; // Array of click numbers available in criteria
+        let criteriaNameMap = {}; // Mapping from click number to exact criteria name
+        let columnIndexes = {};
+        let modifiedWorkbook = null;
+        let missingCriteriaList = []; // Track missing criteria globally
+        let needs14DayData = []; // Products that need 14-day data
+
+        // DOM Elements
+        const rulesFileInput = document.getElementById('rulesFile');
+        const productsFileInput = document.getElementById('productsFile');
+        const products14DayFileInput = document.getElementById('products14DayFile');
+        const rulesZone = document.getElementById('rulesZone');
+        const productsZone = document.getElementById('productsZone');
+        const products14DayZone = document.getElementById('products14DayZone');
+        const rulesFileName = document.getElementById('rulesFileName');
+        const productsFileName = document.getElementById('productsFileName');
+        const products14DayFileName = document.getElementById('products14DayFileName');
+        const processBtn = document.getElementById('processBtn');
+        const backBtn = document.getElementById('backBtn');
+        const applyBtn = document.getElementById('applyBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const backToReviewBtn = document.getElementById('backToReviewBtn');
+
+        // File Upload Handlers
+        rulesFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                rulesFileName.textContent = '✓ ' + file.name;
+                rulesFileName.classList.remove('hidden');
+                rulesZone.classList.add('has-file');
+                parseRulesFile(file);
+            }
+        });
+
+        productsFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                productsFileName.textContent = '✓ ' + file.name;
+                productsFileName.classList.remove('hidden');
+                productsZone.classList.add('has-file');
+                parseProductsFile(file, false);
+            }
+        });
+
+        // 14-Day Products File Handler (with auto-reprocess)
+        let shouldAutoReprocess = false;
+
+        products14DayFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                products14DayFileName.textContent = '✓ ' + file.name;
+                products14DayFileName.classList.remove('hidden');
+                products14DayZone.classList.add('has-file');
+                products14DayZone.classList.remove('highlight-zone');
+
+                // Parse the file and auto-reprocess when ready
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    const text = evt.target.result;
+                    const lines = text.split('\n');
+                    const headerLine = lines[0];
+                    const headers = parseCSVLine(headerLine);
+
+                    const productCol = findColumnIndex(headers, 'Products');
+                    const cpcCol = findColumnIndex(headers, 'CPC');
+                    const conversionCol = findColumnIndex(headers, 'Conversion rate');
+                    const ordersCol = findColumnIndex(headers, 'Orders');
+                    const clicksCol = findColumnIndex(headers, 'Clicks');
+
+                    productsData14Day = [];
+                    for (let i = 1; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (!line) continue;
+
+                        const values = parseCSVLine(line);
+                        const productName = values[productCol] || '';
+                        const asinMatch = productName.match(/^(B0[A-Z0-9]+)/i);
+
+                        if (asinMatch) {
+                            productsData14Day.push({
+                                fullName: productName,
+                                asin: asinMatch[1],
+                                cpc: parseFloat(values[cpcCol]) || 0,
+                                conversionRate: parseFloat(values[conversionCol]) || 0,
+                                orders: parseInt(values[ordersCol]) || 0,
+                                clicks: parseInt(values[clicksCol]) || 0
+                            });
+                        }
+                    }
+                    console.log('14-Day Products Data:', productsData14Day.length, 'products loaded');
+
+                    // Auto-reprocess if we came from the badge click
+                    if (shouldAutoReprocess && rulesWorkbook && productsData.length > 0) {
+                        shouldAutoReprocess = false;
+                        processFiles();
+                    }
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Parse Rules Excel File
+        function parseRulesFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                rulesWorkbook = XLSX.read(data, { type: 'array' });
+
+                console.log('=== DEBUG: Parsing Rules File ===');
+                console.log('Sheet Names:', rulesWorkbook.SheetNames);
+
+                // Parse first sheet (rules)
+                const rulesSheet = rulesWorkbook.Sheets[rulesWorkbook.SheetNames[0]];
+                const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+
+                console.log('Total rows in sheet:', rulesJson.length);
+                console.log('First 5 rows:', rulesJson.slice(0, 5));
+
+                // DYNAMIC HEADER DETECTION: Find the header row by searching for 'Name' or 'Name*' column
+                let headerRowIndex = -1;
+                for (let i = 0; i < Math.min(10, rulesJson.length); i++) {
+                    const row = rulesJson[i] || [];
+                    for (let j = 0; j < row.length; j++) {
+                        const cell = (row[j] || '').toString().toLowerCase().trim();
+                        // Match 'name', 'name*', 'rule name', etc.
+                        if (cell === 'name' || cell === 'name*' || cell.startsWith('name') || cell.includes('rule name')) {
+                            headerRowIndex = i;
+                            console.log(`Header row found at index ${i}:`, row);
+                            break;
+                        }
+                    }
+                    if (headerRowIndex !== -1) break;
+                }
+
+                // Fallback: if no header found, try index 1 (row 2)
+                if (headerRowIndex === -1) {
+                    console.warn('Could not find header row with "Name" column. Trying index 1...');
+                    headerRowIndex = 1;
+                }
+
+                const headerRow = rulesJson[headerRowIndex] || [];
+                console.log('Using header row:', headerRow);
+
+                columnIndexes = {
+                    name: findColumnIndex(headerRow, 'Name'),
+                    // Update: Matched 'Criteria profile*' from user debug
+                    keywordCriteria: findColumnIndex(headerRow, 'Criteria profile'),
+                    // Update: There is no Target ACOS column in Negative Rules, so we set to -1
+                    targetAcos: -1,
+                    maxBid: findColumnIndex(headerRow, 'Max Bid $'),
+                    daysToAnalyze: findColumnIndex(headerRow, 'Days of data to analyze'),
+                    daysToIgnore: findColumnIndex(headerRow, 'Days of recent data to ignore')
+                };
+
+                console.log('Column Indexes:', columnIndexes);
+
+                // Parse product rules (starting from row after header)
+                const dataStartIndex = headerRowIndex + 1;
+                productRules = [];
+
+                for (let i = dataStartIndex; i < rulesJson.length; i++) {
+                    const row = rulesJson[i];
+                    if (!row) continue;
+
+                    const name = (columnIndexes.name >= 0 ? row[columnIndexes.name] : row[0]) || '';
+
+                    // Check if this is a product rule (contains ASIN pattern like | B0XXXXXX |)
+                    const asinMatch = name.match(/\|\s*(B0[A-Z0-9]+)\s*\|/i);
+                    if (asinMatch) {
+                        // Extract ACOS from name if present (e.g. ">= 40% ACOS")
+                        let currentAcos = '';
+                        const acosMatch = name.match(/>=\s*(\d+)%\s*ACOS/i);
+                        if (acosMatch) {
+                            currentAcos = acosMatch[1];
+                        }
+
+                        productRules.push({
+                            rowIndex: i,
+                            name: name,
+                            asin: asinMatch[1],
+                            productName: name.split('|')[0].trim(),
+                            ruleType: getRuleType(name),
+                            ruleLevel: getRuleLevel(name),
+                            currentCriteria: row[columnIndexes.keywordCriteria] || '',
+                            currentAcos: currentAcos // Use extracted ACOS from name
+                        });
+                    }
+                }
+
+                console.log('Product Rules found:', productRules.length);
+                if (productRules.length > 0) {
+                    console.log('Sample rules:', productRules.slice(0, 3));
+                } else {
+                    console.warn('No product rules found! Check if rule names contain "| B0XXXXXX |" pattern');
+                    // Debug: Show first few data rows to help identify the issue
+                    console.log('First 5 data rows for debugging:');
+                    for (let i = dataStartIndex; i < Math.min(dataStartIndex + 5, rulesJson.length); i++) {
+                        console.log(`Row ${i}:`, rulesJson[i]);
+                    }
+                }
+
+                // Parse second sheet (criteria profiles lookup)
+                if (rulesWorkbook.SheetNames.length > 1) {
+                    const criteriaSheet = rulesWorkbook.Sheets[rulesWorkbook.SheetNames[1]];
+                    const criteriaJson = XLSX.utils.sheet_to_json(criteriaSheet, { header: 1 });
+
+                    console.log('Criteria sheet rows:', criteriaJson.length);
+
+                    criteriaProfiles = [];
+                    criteriaClickNumbers = [];
+                    criteriaNameMap = {}; // Reset the mapping
+                    for (let i = 1; i < criteriaJson.length; i++) {
+                        const row = criteriaJson[i];
+                        if (row && row[1]) {
+                            // IMPORTANT: Don't trim - preserve exact spacing!
+                            const criteriaName = row[1].toString();
+                            criteriaProfiles.push(criteriaName);
+                            // Extract click number from criteria like ">= 10 Clicks (0 Sales)" - allowing for flexible whitespace anywhere
+                            // Matches: >= [space] 8 [space] Clicks [space] ( [space] 0 [space] Sales [space] )
+                            const clickMatch = criteriaName.match(/>=\s*(\d+)\s*Clicks\s*\(\s*0\s*Sales\s*\)/i);
+                            if (clickMatch) {
+                                const clickNum = parseInt(clickMatch[1]);
+                                criteriaClickNumbers.push(clickNum);
+                                // Store the EXACT criteria name for this click number
+                                criteriaNameMap[clickNum] = criteriaName;
+                            }
+                        }
+                    }
+                    console.log('Criteria Profiles:', criteriaProfiles.length, 'profiles loaded');
+                    console.log('Available click numbers:', criteriaClickNumbers.sort((a, b) => a - b));
+                    console.log('Criteria name map sample:', Object.entries(criteriaNameMap).slice(0, 3));
+                } else {
+                    console.warn('No second sheet found for Criteria Profiles!');
+                }
+
+                console.log('=== END DEBUG ===');
+                checkReadyToProcess();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Parse Products CSV File (handles both 7-day and 14-day data)
+        function parseProductsFile(file, is14DayFile = false) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result;
+                const lines = text.split('\n');
+
+                // Parse header
+                const headerLine = lines[0];
+                const headers = parseCSVLine(headerLine);
+
+                // Find column indexes dynamically
+                const productCol = findColumnIndex(headers, 'Products');
+                const cpcCol = findColumnIndex(headers, 'CPC');
+                const conversionCol = findColumnIndex(headers, 'Conversion rate');
+                const ordersCol = findColumnIndex(headers, 'Orders');
+                const clicksCol = findColumnIndex(headers, 'Clicks');
+
+                const fileType = is14DayFile ? '14-day' : '7-day';
+                console.log(`${fileType} CSV Columns:`, { productCol, cpcCol, conversionCol, ordersCol, clicksCol });
+
+                const parsedData = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+
+                    const values = parseCSVLine(line);
+                    const productName = values[productCol] || '';
+
+                    // Extract ASIN from product name (format: B0XXXXXX-Product-Name)
+                    const asinMatch = productName.match(/^(B0[A-Z0-9]+)/i);
+
+                    if (asinMatch) {
+                        parsedData.push({
+                            fullName: productName,
+                            asin: asinMatch[1],
+                            cpc: parseFloat(values[cpcCol]) || 0,
+                            conversionRate: parseFloat(values[conversionCol]) || 0,
+                            orders: parseInt(values[ordersCol]) || 0,
+                            clicks: parseInt(values[clicksCol]) || 0
+                        });
+                    }
+                }
+
+                // Store in appropriate array based on file type
+                if (is14DayFile) {
+                    productsData14Day = parsedData;
+                    console.log('14-Day Products Data:', productsData14Day.length, 'products loaded');
+                } else {
+                    productsData = parsedData;
+                    console.log('7-Day Products Data:', productsData.length, 'products loaded');
+                }
+                checkReadyToProcess();
+            };
+            reader.readAsText(file);
+        }
+
+        // Helper: Parse CSV line handling quoted values
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim().replace(/^"|"$/g, ''));
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim().replace(/^"|"$/g, ''));
+
+            return result;
+        }
+
+        // Helper: Find column index by name (case-insensitive, partial match)
+        function findColumnIndex(headers, searchName) {
+            const searchLower = searchName.toLowerCase();
+            for (let i = 0; i < headers.length; i++) {
+                const header = (headers[i] || '').toString().toLowerCase();
+                if (header.includes(searchLower) || searchLower.includes(header)) {
+                    return i;
+                }
+            }
+            // Try exact match with common variations
+            for (let i = 0; i < headers.length; i++) {
+                const header = (headers[i] || '').toString().toLowerCase().replace(/[^a-z0-9]/g, '');
+                const search = searchLower.replace(/[^a-z0-9]/g, '');
+                if (header === search || header.includes(search)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        // Helper: Determine rule type from name (conversion or acos)
+        function getRuleType(name) {
+            const lowerName = name.toLowerCase();
+            if (lowerName.includes('acos')) return 'acos';
+            if (lowerName.includes('click') && (lowerName.includes('order') || lowerName.includes('sale'))) return 'conversion';
+            return 'other';
+        }
+
+        // Helper: Determine rule level from name (asin or campaign)
+        function getRuleLevel(name) {
+            if (name.includes('[ASIN]')) return 'asin';
+            if (name.includes('[Campaign]')) return 'campaign';
+            return 'unknown';
+        }
+
+        // Check if both files are loaded
+        function checkReadyToProcess() {
+            if (rulesWorkbook && productsData.length > 0) {
+                processBtn.disabled = false;
+            }
+        }
+
+        // Process button click
+        processBtn.addEventListener('click', () => {
+            processFiles();
+        });
+
+        // Process files and match data
+        function processFiles() {
+            // Group rules by product/ASIN
+            const productGroups = {};
+
+            productRules.forEach(rule => {
+                if (!productGroups[rule.asin]) {
+                    productGroups[rule.asin] = {
+                        asin: rule.asin,
+                        productName: rule.productName,
+                        rules: {}
+                    };
+                }
+                // Key: level_type (e.g., "campaign_conversion", "asin_acos")
+                const ruleKey = `${rule.ruleLevel}_${rule.ruleType}`;
+                productGroups[rule.asin].rules[ruleKey] = rule;
+            });
+
+            // Match with product data and calculate changes
+            const results = [];
+            const notFoundInCSV = [];
+            const noDataProducts = [];
+            const missingCriteria = [];
+
+            Object.values(productGroups).forEach(group => {
+                const csvProduct7Day = productsData.find(p => p.asin === group.asin);
+                const csvProduct14Day = productsData14Day.find(p => p.asin === group.asin);
+
+                // Get current criteria from existing rules for "From → To" display
+                let currentCampaignCriteria = null;
+                let currentAsinCriteria = null;
+                let currentCampaignAcos = null;
+                let currentAsinAcos = null;
+
+                // Extract current values from rules
+                if (group.rules['campaign_conversion']) {
+                    currentCampaignCriteria = group.rules['campaign_conversion'].currentCriteria || null;
+                }
+                if (group.rules['asin_conversion']) {
+                    currentAsinCriteria = group.rules['asin_conversion'].currentCriteria || null;
+                }
+                if (group.rules['campaign_acos']) {
+                    currentCampaignAcos = group.rules['campaign_acos'].currentAcos || null;
+                }
+                if (group.rules['asin_acos']) {
+                    currentAsinAcos = group.rules['asin_acos'].currentAcos || null;
+                }
+
+                if (!csvProduct7Day) {
+                    notFoundInCSV.push(group);
+                    results.push({
+                        ...group,
+                        status: 'not_found',
+                        statusText: 'Not found in CSV',
+                        newCampaignClicks: null,
+                        newAsinClicks: null,
+                        campaignCriteriaAvailable: true,
+                        asinCriteriaAvailable: true,
+                        currentCampaignCriteria,
+                        currentAsinCriteria,
+                        currentCampaignAcos,
+                        currentAsinAcos
+                    });
+                    return;
+                }
+
+                // Check if product has 0% conversion rate (flag as "No conversion data")
+                if (csvProduct7Day.conversionRate === 0) {
+                    // Check if 14-day data has conversion
+                    if (csvProduct14Day && csvProduct14Day.conversionRate > 0) {
+                        // Use 14-day data instead - will be processed below
+                    } else {
+                        noDataProducts.push(group);
+                        results.push({
+                            ...group,
+                            csvData: csvProduct7Day,
+                            status: 'no_conversion',
+                            statusText: 'No conversion data',
+                            newCampaignClicks: null,
+                            newAsinClicks: null,
+                            campaignCriteriaAvailable: true,
+                            asinCriteriaAvailable: true,
+                            currentCampaignCriteria,
+                            currentAsinCriteria,
+                            currentCampaignAcos,
+                            currentAsinAcos
+                        });
+                        return;
+                    }
+                }
+
+                // Calculate new values
+                let newCampaignClicks = null;
+                let newCampaignCriteria = null;
+                let campaignCriteriaAvailable = true;
+
+                let newAsinClicks = null;
+                let newAsinCriteria = null;
+                let asinCriteriaAvailable = true;
+
+                // Determine which data source to use
+                let csvProduct = csvProduct7Day;
+                let using14DayData = false;
+                let needs14DayWarning = false;
+
+                // Calculate click thresholds for conversion rules
+                if (csvProduct.conversionRate > 0) {
+                    const conversionPercent = csvProduct.conversionRate * 100;
+                    const clicksForOneOrder = 100 / conversionPercent;
+
+                    // Campaign level: Round immediately
+                    let tempCampaignClicks = Math.round(clicksForOneOrder);
+
+                    // ASIN level: Multiply by 3 first, then round
+                    let tempAsinClicks = Math.round(clicksForOneOrder * 3);
+
+                    // Check if calculated clicks are less than 3 (minimum threshold)
+                    if (tempCampaignClicks < 3) {
+                        if (csvProduct14Day && csvProduct14Day.conversionRate > 0) {
+                            // Use 14-day data for more reliable calculation
+                            csvProduct = csvProduct14Day;
+                            using14DayData = true;
+                            const conv14 = csvProduct14Day.conversionRate * 100;
+                            const clicks14 = 100 / conv14;
+                            tempCampaignClicks = Math.round(clicks14);
+                            tempAsinClicks = Math.round(clicks14 * 3);
+                        } else {
+                            // No 14-day data available - set warning
+                            needs14DayWarning = true;
+                        }
+                    }
+
+                    newCampaignClicks = tempCampaignClicks;
+                    newAsinClicks = tempAsinClicks;
+
+                    console.log(`Product ${group.productName}: Conversion ${(csvProduct.conversionRate * 100).toFixed(2)}%, Campaign clicks: ${newCampaignClicks}, ASIN clicks: ${newAsinClicks}${using14DayData ? ' (14-day data)' : ''}`);
+
+                    // Check if Campaign criteria exists
+                    if (criteriaClickNumbers.includes(newCampaignClicks)) {
+                        newCampaignCriteria = criteriaNameMap[newCampaignClicks];
+                    } else {
+                        campaignCriteriaAvailable = false;
+                        newCampaignCriteria = `>= ${newCampaignClicks} Clicks (0 Sales)`;
+                        missingCriteria.push({
+                            ...group,
+                            level: 'Campaign',
+                            requiredCriteria: newCampaignCriteria,
+                            requiredClicks: newCampaignClicks
+                        });
+                    }
+
+                    // Check if ASIN criteria exists
+                    if (criteriaClickNumbers.includes(newAsinClicks)) {
+                        newAsinCriteria = criteriaNameMap[newAsinClicks];
+                    } else {
+                        asinCriteriaAvailable = false;
+                        newAsinCriteria = `>= ${newAsinClicks} Clicks (0 Sales)`;
+                        missingCriteria.push({
+                            ...group,
+                            level: 'ASIN',
+                            requiredCriteria: newAsinCriteria,
+                            requiredClicks: newAsinClicks
+                        });
+                    }
+                }
+
+                // Determine status
+                let status = 'success';
+                let statusText = 'Ready to update';
+
+                if (needs14DayWarning) {
+                    status = 'needs_14day';
+                    statusText = 'Upload 14-day file (clicks < 3)';
+                } else if (using14DayData) {
+                    status = 'using_14day';
+                    statusText = 'Using 14-day data';
+                }
+
+                results.push({
+                    ...group,
+                    csvData: csvProduct,
+                    status: status,
+                    statusText: statusText,
+                    newCampaignClicks: newCampaignClicks,
+                    newCampaignCriteria: newCampaignCriteria,
+                    campaignCriteriaAvailable: campaignCriteriaAvailable,
+                    newAsinClicks: newAsinClicks,
+                    newAsinCriteria: newAsinCriteria,
+                    asinCriteriaAvailable: asinCriteriaAvailable,
+                    currentCampaignCriteria,
+                    currentAsinCriteria,
+                    currentCampaignAcos,
+                    currentAsinAcos,
+                    using14DayData,
+                    needs14DayWarning
+                });
+            });
+
+            // Store missing criteria globally for confirmation dialog
+            missingCriteriaList = missingCriteria;
+
+            // Update UI
+            updateStep2UI(results, notFoundInCSV, noDataProducts, missingCriteria);
+            showStep(2);
+        }
+
+        // Update Step 2 UI with results
+        function updateStep2UI(results, notFoundInCSV, noDataProducts, missingCriteria) {
+            // Update summary counts - Include both regular success and 14-day data success
+            const successCount = results.filter(r => r.status === 'success' || r.status === 'using_14day').length;
+            document.getElementById('successCount').textContent = successCount;
+            document.getElementById('warningCount').textContent = missingCriteria.length;
+            document.getElementById('notFoundCount').textContent = notFoundInCSV.length;
+            document.getElementById('noDataCount').textContent = noDataProducts.length;
+
+            // Build issues alerts
+            const issuesContainer = document.getElementById('issuesContainer');
+            issuesContainer.innerHTML = '';
+
+            if (missingCriteria.length > 0) {
+                issuesContainer.innerHTML += `
+                    <div class="alert alert-warning">
+                        <div class="alert-icon">⚠️</div>
+                        <div class="alert-content">
+                            <div class="alert-title">Missing Criteria Profiles</div>
+                            <div class="alert-text">The following criteria need to be created manually in the Criteria Profiles sheet:</div>
+                            <div class="issue-list">
+                                ${missingCriteria.map(m => `
+                                    <div class="issue-item">
+                                        <strong>${m.productName}</strong> (${m.asin}) [${m.level}]: 
+                                        Requires <code>${m.requiredCriteria}</code>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (notFoundInCSV.length > 0) {
+                issuesContainer.innerHTML += `
+                    <div class="alert alert-info">
+                        <div class="alert-icon">ℹ️</div>
+                        <div class="alert-content">
+                            <div class="alert-title">Products Not Found in CSV</div>
+                            <div class="alert-text">These products were not found in the uploaded product file. Their values will remain unchanged:</div>
+                            <div class="issue-list">
+                                ${notFoundInCSV.map(p => `
+                                    <div class="issue-item info-item">
+                                        <strong>${p.productName}</strong> (${p.asin})
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (noDataProducts.length > 0) {
+                issuesContainer.innerHTML += `
+                    <div class="alert alert-info">
+                        <div class="alert-icon">ℹ️</div>
+                        <div class="alert-content">
+                            <div class="alert-title">Products with No Data</div>
+                            <div class="alert-text">These products have no conversion/click data. Their values will remain unchanged:</div>
+                            <div class="issue-list">
+                                ${noDataProducts.map(p => `
+                                    <div class="issue-item info-item">
+                                        <strong>${p.productName}</strong> (${p.asin})
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Build products table
+            const tbody = document.getElementById('productsTableBody');
+            tbody.innerHTML = '';
+
+            results.forEach((result, index) => {
+                const campaignConvRule = result.rules?.campaign_conversion;
+                const asinConvRule = result.rules?.asin_conversion;
+                const campaignAcosRule = result.rules?.campaign_acos;
+                const asinAcosRule = result.rules?.asin_acos;
+
+                // Get current criteria - check for actual value, not just truthy
+                const currentCampaignCriteria = (campaignConvRule?.currentCriteria !== undefined && campaignConvRule?.currentCriteria !== '')
+                    ? campaignConvRule.currentCriteria : '-';
+                const currentAsinCriteria = (asinConvRule?.currentCriteria !== undefined && asinConvRule?.currentCriteria !== '')
+                    ? asinConvRule.currentCriteria : '-';
+                // Get current ACOS values - show actual number
+                const currentCampaignAcos = (campaignAcosRule?.currentAcos !== undefined && campaignAcosRule?.currentAcos !== '')
+                    ? campaignAcosRule.currentAcos : '';
+                const currentAsinAcos = (asinAcosRule?.currentAcos !== undefined && asinAcosRule?.currentAcos !== '')
+                    ? asinAcosRule.currentAcos : '';
+
+                let campaignClicksCell = '<span class="no-change">No change</span>';
+                let asinClicksCell = '<span class="no-change">No change</span>';
+                let acosCell = '-';
+                let statusBadge = '';
+
+                // Handle successful processing - show full criteria From → To
+                if (result.status === 'success' || result.status === 'using_14day' || result.status === 'needs_14day') {
+                    // Campaign Clicks - show full criteria name
+                    if (result.newCampaignCriteria !== null) {
+                        if (!result.campaignCriteriaAvailable) {
+                            campaignClicksCell = `
+                                <div>
+                                    <span class="badge badge-warning">⚠️ Create: ${result.newCampaignCriteria}</span>
+                                </div>
+                            `;
+                        } else if (result.newCampaignCriteria !== currentCampaignCriteria) {
+                            // Show full criteria names in From → To format
+                            campaignClicksCell = `
+                                <div class="value-change">
+                                    <span class="old-value" title="${currentCampaignCriteria}">${currentCampaignCriteria}</span>
+                                    <span class="arrow">→</span>
+                                    <span class="new-value" title="${result.newCampaignCriteria}">${result.newCampaignCriteria}</span>
+                                </div>
+                            `;
+                        } else {
+                            campaignClicksCell = `<span class="no-change">No change</span>`;
+                        }
+                    }
+
+                    // ASIN Clicks - show full criteria name
+                    if (result.newAsinCriteria !== null) {
+                        if (!result.asinCriteriaAvailable) {
+                            asinClicksCell = `
+                                <div>
+                                    <span class="badge badge-warning">⚠️ Create: ${result.newAsinCriteria}</span>
+                                </div>
+                            `;
+                        } else if (result.newAsinCriteria !== currentAsinCriteria) {
+                            // Show full criteria names in From → To format
+                            asinClicksCell = `
+                                <div class="value-change">
+                                    <span class="old-value" title="${currentAsinCriteria}">${currentAsinCriteria}</span>
+                                    <span class="arrow">→</span>
+                                    <span class="new-value" title="${result.newAsinCriteria}">${result.newAsinCriteria}</span>
+                                </div>
+                            `;
+                        } else {
+                            asinClicksCell = `<span class="no-change">No change</span>`;
+                        }
+                    }
+
+                    // Split ACOS inputs - separate for Campaign and ASIN levels
+                    let acosInputs = [];
+                    if (campaignAcosRule) {
+                        acosInputs.push(`
+                            <div class="acos-input-group">
+                                <label class="acos-label">Campaign:</label>
+                                <div class="acos-current">${currentCampaignAcos || '-'}%</div>
+                                <input type="number" class="acos-input" 
+                                    data-asin="${result.asin}" 
+                                    data-level="campaign"
+                                    data-current="${currentCampaignAcos}"
+                                    placeholder="New %"
+                                    min="1" max="100">
+                            </div>
+                        `);
+                    }
+                    if (asinAcosRule) {
+                        acosInputs.push(`
+                            <div class="acos-input-group">
+                                <label class="acos-label">ASIN:</label>
+                                <div class="acos-current">${currentAsinAcos || '-'}%</div>
+                                <input type="number" class="acos-input" 
+                                    data-asin="${result.asin}" 
+                                    data-level="asin"
+                                    data-current="${currentAsinAcos}"
+                                    placeholder="New %"
+                                    min="1" max="100">
+                            </div>
+                        `);
+                    }
+                    acosCell = acosInputs.length > 0 ? acosInputs.join('') : '-';
+
+                    // Set status badge based on status
+                    if (result.needs14DayWarning) {
+                        statusBadge = '<a href="#" class="badge badge-warning badge-clickable" onclick="scrollTo14DayUpload(); return false;">⚠️ Upload 14-day file</a>';
+                    } else if (result.using14DayData) {
+                        statusBadge = '<span class="badge badge-info">📅 Using 14-day data</span>';
+                    } else if (!result.campaignCriteriaAvailable || !result.asinCriteriaAvailable) {
+                        statusBadge = '<span class="badge badge-warning">⚠️ Missing Criteria</span>';
+                    } else {
+                        statusBadge = '<span class="badge badge-success">✓ Ready</span>';
+                    }
+                } else if (result.status === 'not_found') {
+                    statusBadge = '<span class="badge badge-info">Not in CSV</span>';
+                } else if (result.status === 'no_conversion') {
+                    campaignClicksCell = '<span class="no-data">No conversion data</span>';
+                    asinClicksCell = '<span class="no-data">No conversion data</span>';
+                    statusBadge = '<span class="badge badge-neutral">⚪ No Conversion</span>';
+                } else if (result.status === 'no_data') {
+                    statusBadge = '<span class="badge badge-info">No data</span>';
+                }
+
+                tbody.innerHTML += `
+                    <tr data-asin="${result.asin}" data-index="${index}">
+                        <td><strong>${result.productName}</strong></td>
+                        <td><code>${result.asin}</code></td>
+                        <td>${campaignClicksCell}</td>
+                        <td>${asinClicksCell}</td>
+                        <td class="acos-cell">${acosCell}</td>
+                        <td>${statusBadge}</td>
+                    </tr>
+                `;
+            });
+
+            // Store results for apply step
+            window.processedResults = results;
+        }
+
+        // Helper: Extract click number from criteria string
+        function extractClicks(criteria) {
+            const match = criteria.match(/(\d+)\s*Clicks/i);
+            return match ? match[1] : '?';
+        }
+
+        // Show step
+        function showStep(stepNumber) {
+            document.querySelectorAll('.step-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`step${stepNumber}`).classList.remove('hidden');
+
+            document.querySelectorAll('.step-item').forEach((item, i) => {
+                item.classList.remove('active', 'completed');
+                if (i + 1 < stepNumber) item.classList.add('completed');
+                if (i + 1 === stepNumber) item.classList.add('active');
+            });
+        }
+
+        // Scroll to 14-day file upload zone (called from clickable badge)
+        function scrollTo14DayUpload() {
+            // Set flag for auto-reprocess after file upload
+            shouldAutoReprocess = true;
+
+            // Go back to Step 1
+            showStep(1);
+
+            // Scroll to the 14-day upload zone
+            setTimeout(() => {
+                const zone = document.getElementById('products14DayZone');
+                if (zone) {
+                    zone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                    // Add highlight effect
+                    zone.classList.add('highlight-zone');
+
+                    // Click the zone to open file dialog
+                    setTimeout(() => {
+                        zone.click();
+                    }, 500);
+                }
+            }, 100);
+        }
+
+        // Back button
+        backBtn.addEventListener('click', () => {
+            showStep(1);
+        });
+
+        // Apply changes button
+        applyBtn.addEventListener('click', () => {
+            // Check if there are missing criteria
+            if (missingCriteriaList.length > 0) {
+                // Show confirmation dialog
+                const criteriaListText = missingCriteriaList.map(m =>
+                    `• ${m.productName} (${m.asin}) [${m.level}]: ${m.requiredCriteria}`
+                ).join('\n');
+
+                const confirmed = confirm(
+                    `⚠️ WARNING: Missing Criteria Profiles!\n\n` +
+                    `The following ${missingCriteriaList.length} criteria need to be created manually in the Criteria Profiles sheet BEFORE uploading to Scale Insights:\n\n` +
+                    `${criteriaListText}\n\n` +
+                    `The negative rules for these products will NOT be updated.\n\n` +
+                    `Do you want to continue with the download anyway?`
+                );
+
+                if (!confirmed) {
+                    return; // Don't proceed with download
+                }
+            }
+            applyChanges();
+        });
+
+        // Helper: Find matching ACOS criteria in profiles (ignoring whitespace)
+        // Helper: Find matching ACOS criteria in profiles (ignoring whitespace)
+        function findMatchingAcosCriteria(currentCriteria, newAcos) {
+            if (!currentCriteria) return null;
+
+            let pattern;
+
+            // Check if it's a compound rule (has &) or simple rule
+            if (currentCriteria.includes('&')) {
+                // COMPOUND RULE: "<= 5% Conversion & >= 60% ACOS"
+                const parts = currentCriteria.split('&');
+                const conversionPart = parts[0].trim();
+                const escapedConv = conversionPart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+                // Regex: {Conversion Part} & >= {newAcos} % ACOS
+                pattern = new RegExp(`^${escapedConv}\\s*&\\s*>=\\s*${newAcos}\\s*%\\s*ACOS`, 'i');
+            } else {
+                // SIMPLE RULE: "Remove>= 60% ACOS" or ">= 60% ACOS"
+                // Extract whatever comes BEFORE the ">="
+                const matchIndex = currentCriteria.indexOf('>=');
+
+                if (matchIndex === -1) return null; // Invalid format
+
+                const prefix = currentCriteria.substring(0, matchIndex).trim();
+                const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+                // Regex: {Prefix} >= {newAcos} % ACOS
+                if (escapedPrefix) {
+                    pattern = new RegExp(`^${escapedPrefix}\\s*>=\\s*${newAcos}\\s*%\\s*ACOS`, 'i');
+                } else {
+                    pattern = new RegExp(`^>=\\s*${newAcos}\\s*%\\s*ACOS`, 'i');
+                }
+            }
+
+            // Search in criteriaProfiles
+            return criteriaProfiles.find(profile => pattern.test(profile));
+        }
+
+        // DEPRECATED (Renamed to avoid conflict)
+        function deprecated_findMatchingAcosCriteria(currentCriteria, newAcos) {
+            if (!currentCriteria) return null;
+
+            // Extract the conversion part (everything before the & or ACOS part)
+            // Example: "<= 5% Conversion & >= 60% ACOS" -> "<= 5% Conversion "
+            // We look for the part before the ACOS condition
+            const parts = currentCriteria.split('&');
+            if (parts.length < 2) return null;
+
+            const conversionPart = parts[0].trim();
+
+            // Create a regex to find the matching profile in the list
+            // We want to match: {Conversion Part} [any space] & [any space] >= [any space] {newAcos} [any space] % [any space] ACOS
+            // Escape special regex chars in conversion part
+            const escapedConv = conversionPart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+            // Flexible regex: Allow \s* (whitespace) between all tokens
+            const pattern = new RegExp(`^${escapedConv}\\s*&\\s*>=\\s*${newAcos}\\s*%\\s*ACOS`, 'i');
+
+            // Search in criteriaProfiles
+            return criteriaProfiles.find(profile => pattern.test(profile));
+        }
+
+        // Apply changes to workbook
+        function applyChanges() {
+            const results = window.processedResults;
+            const rulesSheet = rulesWorkbook.Sheets[rulesWorkbook.SheetNames[0]];
+            const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+
+            let campaignUpdatedCount = 0;
+            let asinUpdatedCount = 0;
+            let acosUpdatedCount = 0;
+            const missingAcosCriteria = [];
+
+            results.forEach(result => {
+                // Modified: Allow 'using_14day' status to be updated as well
+                if (result.status !== 'success' && result.status !== 'using_14day') return;
+
+                // Update Campaign Conversion rule
+                if (result.newCampaignCriteria !== null && result.campaignCriteriaAvailable && result.rules?.campaign_conversion) {
+                    const rule = result.rules.campaign_conversion;
+                    const rowIndex = rule.rowIndex;
+                    if (rulesJson[rowIndex]) {
+                        // Update Keyword Criteria
+                        rulesJson[rowIndex][columnIndexes.keywordCriteria] = result.newCampaignCriteria;
+
+                        // Update rule name - replace click number: "Negate X Clicks" -> "Negate Y Clicks"
+                        const currentName = rulesJson[rowIndex][columnIndexes.name];
+                        const updatedName = currentName.replace(
+                            /(\d+)\s*Clicks/i,
+                            `${result.newCampaignClicks} Clicks`
+                        );
+                        rulesJson[rowIndex][columnIndexes.name] = updatedName;
+                        campaignUpdatedCount++;
+                    }
+                }
+
+                // Update ASIN Conversion rule
+                if (result.newAsinCriteria !== null && result.asinCriteriaAvailable && result.rules?.asin_conversion) {
+                    const rule = result.rules.asin_conversion;
+                    const rowIndex = rule.rowIndex;
+                    if (rulesJson[rowIndex]) {
+                        // Update Keyword Criteria
+                        rulesJson[rowIndex][columnIndexes.keywordCriteria] = result.newAsinCriteria;
+
+                        // Update rule name - replace click number
+                        const currentName = rulesJson[rowIndex][columnIndexes.name];
+                        const updatedName = currentName.replace(
+                            /(\d+)\s*Clicks/i,
+                            `${result.newAsinClicks} Clicks`
+                        );
+                        rulesJson[rowIndex][columnIndexes.name] = updatedName;
+                        asinUpdatedCount++;
+                    }
+                }
+
+                // Update ACOS if user entered new values (now split by level)
+                // Campaign ACOS
+                const campaignAcosInput = document.querySelector(`input.acos-input[data-asin="${result.asin}"][data-level="campaign"]`);
+                if (campaignAcosInput && campaignAcosInput.value && result.rules?.campaign_acos) {
+                    const newAcos = parseFloat(campaignAcosInput.value);
+                    const currentAcos = parseFloat(campaignAcosInput.dataset.current) || 0;
+                    const rule = result.rules.campaign_acos;
+
+                    if (newAcos && newAcos !== currentAcos) {
+                        const rowIndex = rule.rowIndex;
+                        // Find matching criteria profile for new ACOS
+                        const newCriteriaProfile = findMatchingAcosCriteria(rule.currentCriteria, newAcos);
+
+                        if (newCriteriaProfile) {
+                            if (rulesJson[rowIndex]) {
+                                // Update Criteria Column with the EXACT string found from lookup
+                                rulesJson[rowIndex][columnIndexes.keywordCriteria] = newCriteriaProfile;
+
+                                // Update Target ACOS column (if it existed, though usually -1 for negative rules)
+                                if (columnIndexes.targetAcos > -1) {
+                                    rulesJson[rowIndex][columnIndexes.targetAcos] = newAcos;
+                                }
+
+                                const currentName = rulesJson[rowIndex][columnIndexes.name];
+                                const updatedName = currentName.replace(
+                                    /(\d+)%\s*ACOS/i,
+                                    `${Math.round(newAcos)}% ACOS`
+                                );
+                                rulesJson[rowIndex][columnIndexes.name] = updatedName;
+                                acosUpdatedCount++;
+                            }
+                        } else {
+                            // Missing Criteria Profile!
+                            const requiredCriteria = rule.currentCriteria.replace(
+                                /(\d+)%\s*ACOS/i,
+                                `${newAcos}% ACOS`
+                            );
+                            missingAcosCriteria.push({
+                                productName: result.productName,
+                                asin: result.asin,
+                                level: 'Campaign',
+                                requiredCriteria: requiredCriteria
+                            });
+                        }
+                    }
+                }
+
+                // ASIN ACOS
+                const asinAcosInput = document.querySelector(`input.acos-input[data-asin="${result.asin}"][data-level="asin"]`);
+                if (asinAcosInput && asinAcosInput.value && result.rules?.asin_acos) {
+                    const newAcos = parseFloat(asinAcosInput.value);
+                    const currentAcos = parseFloat(asinAcosInput.dataset.current) || 0;
+                    const rule = result.rules.asin_acos;
+
+                    if (newAcos && newAcos !== currentAcos) {
+                        const rowIndex = rule.rowIndex;
+                        // Find matching criteria profile for new ACOS
+                        const newCriteriaProfile = findMatchingAcosCriteria(rule.currentCriteria, newAcos);
+
+                        if (newCriteriaProfile) {
+                            if (rulesJson[rowIndex]) {
+                                // Update Criteria Column with the EXACT string found from lookup
+                                rulesJson[rowIndex][columnIndexes.keywordCriteria] = newCriteriaProfile;
+
+                                // Update Target ACOS column
+                                if (columnIndexes.targetAcos > -1) {
+                                    rulesJson[rowIndex][columnIndexes.targetAcos] = newAcos;
+                                }
+
+                                const currentName = rulesJson[rowIndex][columnIndexes.name];
+                                const updatedName = currentName.replace(
+                                    /(\d+)%\s*ACOS/i,
+                                    `${Math.round(newAcos)}% ACOS`
+                                );
+                                rulesJson[rowIndex][columnIndexes.name] = updatedName;
+                                acosUpdatedCount++;
+                            }
+                        } else {
+                            // Missing Criteria Profile!
+                            const requiredCriteria = rule.currentCriteria.replace(
+                                /(\d+)%\s*ACOS/i,
+                                `${newAcos}% ACOS`
+                            );
+                            missingAcosCriteria.push({
+                                productName: result.productName,
+                                asin: result.asin,
+                                level: 'ASIN',
+                                requiredCriteria: requiredCriteria
+                            });
+                        }
+                    }
+                }
+            });
+
+            // Check for missing ACOS criteria and alert if any
+            if (missingAcosCriteria.length > 0) {
+                const criteriaListText = missingAcosCriteria.map(m =>
+                    `• ${m.productName} (${m.asin}) [${m.level}]:\n  Requires: ${m.requiredCriteria}`
+                ).join('\n');
+
+                alert(
+                    `⚠️ CRITICAL: Missing ACOS Criteria Profiles!\n\n` +
+                    `The new ACOS values you entered require existing Criteria Profiles in the database (lookup sheet).\n` +
+                    `The following profiles were NOT found:\n\n` +
+                    `${criteriaListText}\n\n` +
+                    `Please create these profiles in the 'Criteria Profiles (Lookup)' sheet first.\n` +
+                    `These specific ACOS rules have NOT been updated.`
+                );
+                // We proceed, but the missing ones were skipped (acosUpdatedCount didn't increment)
+            }
+
+            // Convert back to sheet
+            const newSheet = XLSX.utils.aoa_to_sheet(rulesJson);
+
+            // Create a clean DEEP COPY of the original workbook
+            // This preserves all original structure, hidden sheets, and metadata exactly
+            const outputWorkbook = JSON.parse(JSON.stringify(rulesWorkbook));
+
+            // Overwrite the main rules sheet (first sheet) in the copy
+            outputWorkbook.Sheets[outputWorkbook.SheetNames[0]] = newSheet;
+
+            // Store for download
+            modifiedWorkbook = outputWorkbook;
+
+            // Show step 3
+            const finalSummary = document.getElementById('finalSummary');
+            finalSummary.innerHTML = `
+                <div class="summary-grid">
+                    <div class="summary-card success">
+                        <div class="number">${campaignUpdatedCount}</div>
+                        <div class="label">Campaign Rules Updated</div>
+                    </div>
+                    <div class="summary-card success">
+                        <div class="number">${asinUpdatedCount}</div>
+                        <div class="label">ASIN Rules Updated</div>
+                    </div>
+                    <div class="summary-card success">
+                        <div class="number">${acosUpdatedCount}</div>
+                        <div class="label">ACOS Rules Updated</div>
+                    </div>
+                </div>
+            `;
+
+            showStep(3);
+        }
+
+        // Download button
+        downloadBtn.addEventListener('click', () => {
+            if (modifiedWorkbook) {
+                const timestamp = new Date().toISOString().slice(0, 10);
+                const filename = `BulkNegativeRulesTemplate_Updated_${timestamp}.xlsx`;
+                XLSX.writeFile(modifiedWorkbook, filename);
+            }
+        });
+
+        // Restart button
+        restartBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        // Back to Review button
+        backToReviewBtn.addEventListener('click', () => {
+            showStep(2);
+        });
+    </script>
+</body>
+
+</html>

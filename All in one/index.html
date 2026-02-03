@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All-in-One Rule Changer | Scale Insights</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111827;
+            --bg-card: #1a2332;
+            --bg-hover: #243044;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --info: #3b82f6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #2d3a4f;
+            --gradient-1: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            --gradient-2: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .steps-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--bg-card);
+            border-radius: 50px;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+        }
+
+        .step-item.active {
+            background: var(--gradient-1);
+            border-color: transparent;
+            color: white;
+            box-shadow: 0 4px 20px var(--accent-glow);
+        }
+
+        .step-item.completed {
+            background: var(--success);
+            border-color: transparent;
+            color: white;
+        }
+
+        .step-number {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-title .icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--gradient-1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .upload-zone.has-file {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .upload-zone input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+            opacity: 0.6;
+        }
+
+        .upload-zone h3 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .upload-zone p {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .file-name {
+            margin-top: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 0.875rem 2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient-1);
+            color: white;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px var(--accent-glow);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            filter: brightness(1.1);
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-top: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-secondary);
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover td {
+            background: var(--bg-hover);
+        }
+
+        td {
+            font-size: 0.95rem;
+        }
+
+        .value-change {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        .old-value {
+            color: var(--text-muted);
+            text-decoration: line-through;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .arrow {
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .new-value {
+            color: var(--success);
+            font-weight: 600;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .no-change {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .acos-input {
+            width: 70px;
+            padding: 0.4rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .acos-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .badge-error {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--error);
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--info);
+        }
+
+        .badge-neutral {
+            background: rgba(156, 163, 175, 0.15);
+            color: #9ca3af;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .summary-card {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+        }
+
+        .summary-card .number {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .summary-card .label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .summary-card.success .number {
+            color: var(--success);
+        }
+
+        .summary-card.warning .number {
+            color: var(--warning);
+        }
+
+        .summary-card.info .number {
+            color: var(--info);
+        }
+
+        .summary-card.error .number {
+            color: var(--error);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .alert {
+            padding: 1rem 1.25rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            color: var(--warning);
+        }
+
+        .alert-info {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: var(--info);
+        }
+
+        .alert-icon {
+            font-size: 1.25rem;
+            flex-shrink: 0;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .alert-text {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .issue-list {
+            margin-top: 1rem;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .issue-item {
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            border-left: 3px solid var(--warning);
+        }
+
+        .section-divider {
+            border-top: 2px solid var(--border);
+            margin: 2rem 0;
+            padding-top: 2rem;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-header .icon {
+            font-size: 2rem;
+        }
+
+        .section-header h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.25rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            overflow: auto;
+            flex: 1;
+        }
+
+        /* Preview Modal Table Styles */
+        .preview-table-wrapper {
+            overflow: auto;
+            max-height: calc(80vh - 120px);
+        }
+
+        .preview-table {
+            width: max-content;
+            min-width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .preview-table th {
+            position: sticky;
+            top: 0;
+            background: var(--bg-secondary);
+            z-index: 10;
+            min-width: 120px;
+            max-width: 200px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            padding: 0.75rem 1rem;
+            font-size: 0.75rem;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .preview-table td {
+            padding: 0.5rem 1rem;
+            max-width: 200px;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            overflow: hidden;
+            font-size: 0.8rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .preview-table tr:hover td {
+            background: var(--bg-hover);
+        }
+
+        .preview-table td[title]:hover {
+            cursor: help;
+        }
+
+        .preview-table td.changed {
+            background: rgba(16, 185, 129, 0.25) !important;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .download-section {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .download-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .download-info .icon {
+            font-size: 2rem;
+        }
+
+        .download-info h4 {
+            font-size: 1.1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .download-info p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .download-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.75rem;
+            }
+
+            .steps-indicator {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎯 All-in-One Rule Changer</h1>
+            <p>Update all your Scale Insights rules in one place</p>
+        </header>
+        <div class="steps-indicator">
+            <div class="step-item active" id="step1-indicator">
+                <div class="step-number">1</div><span>Upload Files</span>
+            </div>
+            <div class="step-item" id="step2-indicator">
+                <div class="step-number">2</div><span>Review & Edit</span>
+            </div>
+            <div class="step-item" id="step3-indicator">
+                <div class="step-number">3</div><span>Download</span>
+            </div>
+        </div>
+
+        <!-- STEP 1: UPLOAD -->
+        <section id="step1" class="step-section">
+            <div class="card">
+                <div class="card-title">
+                    <div class="icon">📁</div>Upload Your Files
+                </div>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Upload at least one rule template and
+                    the products CSV to begin. Only upload the templates you want to update.</p>
+                <div class="upload-grid">
+                    <label class="upload-zone" id="bidRulesZone">
+                        <input type="file" id="bidRulesFile" accept=".xlsx,.xls">
+                        <div class="upload-icon">📊</div>
+                        <h3>Bulk Bidding Rules</h3>
+                        <p>Template (.xlsx)</p>
+                        <div class="file-name hidden" id="bidRulesFileName"></div>
+                    </label>
+                    <label class="upload-zone" id="negativeRulesZone">
+                        <input type="file" id="negativeRulesFile" accept=".xlsx,.xls">
+                        <div class="upload-icon">🚫</div>
+                        <h3>Bulk Negative Rules</h3>
+                        <p>Template (.xlsx)</p>
+                        <div class="file-name hidden" id="negativeRulesFileName"></div>
+                    </label>
+                    <label class="upload-zone" id="negativeWordRulesZone">
+                        <input type="file" id="negativeWordRulesFile" accept=".xlsx,.xls">
+                        <div class="upload-icon">🔤</div>
+                        <h3>Bulk Negative Word Rules</h3>
+                        <p>Template (.xlsx)</p>
+                        <div class="file-name hidden" id="negativeWordRulesFileName"></div>
+                    </label>
+                    <label class="upload-zone" id="reviveRulesZone">
+                        <input type="file" id="reviveRulesFile" accept=".xlsx,.xls">
+                        <div class="upload-icon">🔄</div>
+                        <h3>Bulk Revive Rules</h3>
+                        <p>Template (.xlsx)</p>
+                        <div class="file-name hidden" id="reviveRulesFileName"></div>
+                    </label>
+                    <label class="upload-zone" id="products7DayZone">
+                        <input type="file" id="products7DayFile" accept=".csv">
+                        <div class="upload-icon">📈</div>
+                        <h3>7-Day Products Data</h3>
+                        <p>CSV file (required)</p>
+                        <div class="file-name hidden" id="products7DayFileName"></div>
+                    </label>
+                    <label class="upload-zone" id="products14DayZone">
+                        <input type="file" id="products14DayFile" accept=".csv">
+                        <div class="upload-icon">📅</div>
+                        <h3>14-Day Products Data</h3>
+                        <p>CSV file (optional)</p>
+                        <div class="file-name hidden" id="products14DayFileName"></div>
+                    </label>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" id="processBtn" disabled>🔍 Process Files</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 2: REVIEW -->
+        <section id="step2" class="step-section hidden">
+            <div id="bidRulesSection" class="hidden">
+                <div class="card">
+                    <div class="section-header"><span class="icon">📊</span>
+                        <h2>Bid Rule Changes</h2>
+                    </div>
+                    <div class="summary-grid" id="bidSummaryGrid"></div>
+                    <div id="bidIssuesContainer"></div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>ASIN</th>
+                                    <th>Max Bid</th>
+                                    <th>Click Criteria</th>
+                                    <th>ACOS %</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bidTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div id="negativeRulesSection" class="hidden">
+                <div class="card">
+                    <div class="section-header"><span class="icon">🚫</span>
+                        <h2>Negative Rule Changes</h2>
+                    </div>
+                    <div class="summary-grid" id="negativeSummaryGrid"></div>
+                    <div id="negativeIssuesContainer"></div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>ASIN</th>
+                                    <th>Campaign Clicks</th>
+                                    <th>ASIN Clicks</th>
+                                    <th>ACOS %</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="negativeTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div id="negativeWordRulesSection" class="hidden">
+                <div class="card">
+                    <div class="section-header"><span class="icon">🔤</span>
+                        <h2>Negative Word Rule Changes</h2>
+                    </div>
+                    <div class="summary-grid" id="negativeWordSummaryGrid"></div>
+                    <div id="negativeWordIssuesContainer"></div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rule Details</th>
+                                    <th>ASIN</th>
+                                    <th>Conversion Update</th>
+                                    <th>ACOS Update</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="negativeWordTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div id="reviveRulesSection" class="hidden">
+                <div class="card">
+                    <div class="section-header"><span class="icon">🔄</span>
+                        <h2>Revive Rule Changes</h2>
+                    </div>
+                    <div class="summary-grid" id="reviveSummaryGrid"></div>
+                    <div id="reviveIssuesContainer"></div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>ASIN</th>
+                                    <th>Max Bid</th>
+                                    <th>Revivable Criteria (Optional)</th>
+                                    <th>Data Source</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reviveTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn btn-secondary" id="backToStep1Btn">← Back</button>
+                <button class="btn btn-primary" id="applyChangesBtn">✅ Apply All Changes & Continue</button>
+            </div>
+        </section>
+
+        <!-- STEP 3: DOWNLOAD -->
+        <section id="step3" class="step-section hidden">
+            <div class="card" style="text-align: center;">
+                <div class="card-title" style="justify-content: center;">
+                    <div class="icon">🎉</div>Changes Applied Successfully!
+                </div>
+                <p style="color: var(--text-secondary); margin-bottom: 2rem;">Your updated files are ready. Preview each
+                    file before downloading.</p>
+                <div id="downloadSections"></div>
+                <div class="actions" style="margin-top: 2rem;">
+                    <button class="btn btn-secondary" id="backToStep2Btn">← Back to Review</button>
+                    <button class="btn btn-secondary" id="restartBtn">🔄 Start Over</button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- PREVIEW MODAL -->
+    <div id="previewModal" class="modal-overlay hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="previewModalTitle">File Preview</h3>
+                <button class="modal-close" onclick="closePreviewModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="table-container" id="previewTableContainer"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // ===================== GLOBAL STATE =====================
+        // Bid Rules
+        let bidWorkbook = null;
+        let bidProductRules = [];
+        let bidCriteriaProfiles = [];
+        let bidCriteriaClickNumbers = [];
+        let bidCriteriaNameMap = {};
+        let bidColumnIndexes = {};
+        let bidModifiedWorkbook = null;
+        let bidProcessedResults = [];
+
+        // Negative Rules
+        let negativeWorkbook = null;
+        let negativeProductRules = [];
+        let negativeCriteriaProfiles = [];
+        let negativeCriteriaClickNumbers = [];
+        let negativeCriteriaNameMap = {};
+        let negativeColumnIndexes = {};
+        let negativeModifiedWorkbook = null;
+        let negativeProcessedResults = [];
+        let negativeHeaderRowIndex = 1;
+
+        // Negative Word Rules
+        let negativeWordWorkbook = null;
+        let negativeWordRuleRows = [];
+        let negativeWordCriteriaProfiles = [];
+        let negativeWordColumnIndexes = {};
+        let negativeWordModifiedWorkbook = null;
+        let negativeWordProcessedResults = [];
+        let negativeWordHeaderIndex = -1;
+
+        // Shared Products Data
+        let productsData7Day = [];
+        let productsData14Day = [];
+
+        // Original Data (for preview change highlighting)
+        let bidOriginalData = null;
+        let negativeOriginalData = null;
+        let negativeWordOriginalData = null;
+        let reviveOriginalData = null;
+
+        // Revive Rules
+        let reviveWorkbook = null;
+        let reviveProductRules = [];
+        let reviveCriteriaProfiles = [];
+        let reviveCriteriaAcosValues = [];
+        let reviveCriteriaNameMap = {};
+        let reviveColumnIndexes = {};
+        let reviveModifiedWorkbook = null;
+        let reviveProcessedResults = [];
+
+
+        // ===================== DOM ELEMENTS =====================
+        const bidRulesFileInput = document.getElementById('bidRulesFile');
+        const negativeRulesFileInput = document.getElementById('negativeRulesFile');
+        const negativeWordRulesFileInput = document.getElementById('negativeWordRulesFile');
+        const products7DayFileInput = document.getElementById('products7DayFile');
+        const products14DayFileInput = document.getElementById('products14DayFile');
+        const processBtn = document.getElementById('processBtn');
+
+        // ===================== FILE UPLOAD HANDLERS =====================
+        bidRulesFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('bidRulesFileName').textContent = '✓ ' + file.name;
+                document.getElementById('bidRulesFileName').classList.remove('hidden');
+                document.getElementById('bidRulesZone').classList.add('has-file');
+                parseBidRulesFile(file);
+            }
+        });
+
+        negativeRulesFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('negativeRulesFileName').textContent = '✓ ' + file.name;
+                document.getElementById('negativeRulesFileName').classList.remove('hidden');
+                document.getElementById('negativeRulesZone').classList.add('has-file');
+                parseNegativeRulesFile(file);
+            }
+        });
+
+        negativeWordRulesFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('negativeWordRulesFileName').textContent = '✓ ' + file.name;
+                document.getElementById('negativeWordRulesFileName').classList.remove('hidden');
+                document.getElementById('negativeWordRulesZone').classList.add('has-file');
+                parseNegativeWordRulesFile(file);
+            }
+        });
+
+        products7DayFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('products7DayFileName').textContent = '✓ ' + file.name;
+                document.getElementById('products7DayFileName').classList.remove('hidden');
+                document.getElementById('products7DayZone').classList.add('has-file');
+                parseProductsFile(file, false);
+            }
+        });
+
+        products14DayFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('products14DayFileName').textContent = '✓ ' + file.name;
+                document.getElementById('products14DayFileName').classList.remove('hidden');
+                document.getElementById('products14DayZone').classList.add('has-file');
+                parseProductsFile(file, true);
+            }
+        });
+
+        const reviveRulesFileInput = document.getElementById('reviveRulesFile');
+        reviveRulesFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('reviveRulesFileName').textContent = '✓ ' + file.name;
+                document.getElementById('reviveRulesFileName').classList.remove('hidden');
+                document.getElementById('reviveRulesZone').classList.add('has-file');
+                parseReviveRulesFile(file);
+            }
+        });
+
+
+        // ===================== HELPER FUNCTIONS =====================
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') { inQuotes = !inQuotes; }
+                else if (char === ',' && !inQuotes) { result.push(current.trim().replace(/^"|"$/g, '')); current = ''; }
+                else { current += char; }
+            }
+            result.push(current.trim().replace(/^"|"$/g, ''));
+            return result;
+        }
+
+        function findColumnIndex(headers, searchName) {
+            const searchLower = searchName.toLowerCase();
+            for (let i = 0; i < headers.length; i++) {
+                const header = (headers[i] || '').toString().toLowerCase();
+                if (header.includes(searchLower) || searchLower.includes(header)) return i;
+            }
+            for (let i = 0; i < headers.length; i++) {
+                const header = (headers[i] || '').toString().toLowerCase().replace(/[^a-z0-9]/g, '');
+                const search = searchLower.replace(/[^a-z0-9]/g, '');
+                if (header === search || header.includes(search)) return i;
+            }
+            return -1;
+        }
+
+        function checkReadyToProcess() {
+            const hasAtLeastOneTemplate = bidWorkbook || negativeWorkbook || negativeWordWorkbook || reviveWorkbook;
+            const hasProducts = productsData7Day.length > 0;
+            processBtn.disabled = !(hasAtLeastOneTemplate && hasProducts);
+        }
+
+        // ===================== PARSE PRODUCTS CSV =====================
+        function parseProductsFile(file, is14Day) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const text = e.target.result;
+                const lines = text.split('\n');
+                const headers = parseCSVLine(lines[0]);
+                const productCol = findColumnIndex(headers, 'Products');
+                const cpcCol = findColumnIndex(headers, 'CPC');
+                const conversionCol = findColumnIndex(headers, 'Conversion rate');
+                const ordersCol = findColumnIndex(headers, 'Orders');
+                const clicksCol = findColumnIndex(headers, 'Clicks');
+
+                const parsedData = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    if (!line) continue;
+                    const values = parseCSVLine(line);
+                    const productName = values[productCol] || '';
+                    const asinMatch = productName.match(/^(B0[A-Z0-9]+)/i);
+                    if (asinMatch) {
+                        parsedData.push({
+                            fullName: productName,
+                            asin: asinMatch[1],
+                            cpc: parseFloat(values[cpcCol]) || 0,
+                            conversionRate: parseFloat(values[conversionCol]) || 0,
+                            orders: parseInt(values[ordersCol]) || 0,
+                            clicks: parseInt(values[clicksCol]) || 0
+                        });
+                    }
+                }
+                if (is14Day) { productsData14Day = parsedData; }
+                else { productsData7Day = parsedData; }
+                checkReadyToProcess();
+            };
+            reader.readAsText(file);
+        }
+
+        // ===================== PARSE BID RULES FILE =====================
+        function parseBidRulesFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                bidWorkbook = XLSX.read(data, { type: 'array' });
+                const rulesSheet = bidWorkbook.Sheets[bidWorkbook.SheetNames[0]];
+                const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+                const headerRow = rulesJson[1] || [];
+                bidColumnIndexes = {
+                    name: findColumnIndex(headerRow, 'Name'),
+                    keywordCriteria: findColumnIndex(headerRow, 'Keyword performance criteria'),
+                    targetAcos: findColumnIndex(headerRow, 'Target ACOS %'),
+                    maxBid: findColumnIndex(headerRow, 'Max Bid $')
+                };
+                bidProductRules = [];
+                for (let i = 2; i < rulesJson.length; i++) {
+                    const row = rulesJson[i];
+                    const name = row[bidColumnIndexes.name] || '';
+                    const asinMatch = name.match(/\|\s*(B0[A-Z0-9]+)\s*\|/i);
+                    if (asinMatch) {
+                        const lowerName = name.toLowerCase();
+                        let ruleType = 'other';
+                        if (lowerName.includes('inch up')) ruleType = 'inch_up';
+                        else if (lowerName.includes('pause') && lowerName.includes('0 sales')) ruleType = 'pause_click';
+                        else if (lowerName.includes('acos')) ruleType = 'acos';
+                        bidProductRules.push({
+                            rowIndex: i, name: name, asin: asinMatch[1],
+                            productName: name.split('|')[0].trim(), ruleType: ruleType,
+                            currentMaxBid: row[bidColumnIndexes.maxBid] || '',
+                            currentCriteria: row[bidColumnIndexes.keywordCriteria] || '',
+                            currentAcos: row[bidColumnIndexes.targetAcos] || ''
+                        });
+                    }
+                }
+                if (bidWorkbook.SheetNames.length > 1) {
+                    const criteriaSheet = bidWorkbook.Sheets[bidWorkbook.SheetNames[1]];
+                    const criteriaJson = XLSX.utils.sheet_to_json(criteriaSheet, { header: 1 });
+                    bidCriteriaProfiles = []; bidCriteriaClickNumbers = []; bidCriteriaNameMap = {};
+                    for (let i = 1; i < criteriaJson.length; i++) {
+                        const row = criteriaJson[i];
+                        if (row[1]) {
+                            const criteriaName = row[1].toString();
+                            bidCriteriaProfiles.push(criteriaName);
+                            const clickMatch = criteriaName.match(/>= (\d+) Clicks.*0 Sales/i);
+                            if (clickMatch) {
+                                const clickNum = parseInt(clickMatch[1]);
+                                bidCriteriaClickNumbers.push(clickNum);
+                                bidCriteriaNameMap[clickNum] = criteriaName;
+                            }
+                        }
+                    }
+                }
+                checkReadyToProcess();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ===================== PARSE NEGATIVE RULES FILE =====================
+        function parseNegativeRulesFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                negativeWorkbook = XLSX.read(data, { type: 'array' });
+                const rulesSheet = negativeWorkbook.Sheets[negativeWorkbook.SheetNames[0]];
+                const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+                negativeHeaderRowIndex = -1;
+                for (let i = 0; i < Math.min(10, rulesJson.length); i++) {
+                    const row = rulesJson[i] || [];
+                    for (let j = 0; j < row.length; j++) {
+                        const cell = (row[j] || '').toString().toLowerCase().trim();
+                        if (cell === 'name' || cell === 'name*' || cell.startsWith('name')) {
+                            negativeHeaderRowIndex = i; break;
+                        }
+                    }
+                    if (negativeHeaderRowIndex !== -1) break;
+                }
+                if (negativeHeaderRowIndex === -1) negativeHeaderRowIndex = 1;
+                const headerRow = rulesJson[negativeHeaderRowIndex] || [];
+                negativeColumnIndexes = {
+                    name: findColumnIndex(headerRow, 'Name'),
+                    keywordCriteria: findColumnIndex(headerRow, 'Criteria profile'),
+                    targetAcos: -1,
+                    maxBid: findColumnIndex(headerRow, 'Max Bid $')
+                };
+                const dataStartIndex = negativeHeaderRowIndex + 1;
+                negativeProductRules = [];
+                for (let i = dataStartIndex; i < rulesJson.length; i++) {
+                    const row = rulesJson[i];
+                    if (!row) continue;
+                    const name = (negativeColumnIndexes.name >= 0 ? row[negativeColumnIndexes.name] : row[0]) || '';
+                    const asinMatch = name.match(/\|\s*(B0[A-Z0-9]+)\s*\|/i);
+                    if (asinMatch) {
+                        let currentAcos = '';
+                        const acosMatch = name.match(/>=\s*(\d+)%\s*ACOS/i);
+                        if (acosMatch) currentAcos = acosMatch[1];
+                        const lowerName = name.toLowerCase();
+                        let ruleType = 'other';
+                        if (lowerName.includes('acos')) ruleType = 'acos';
+                        else if (lowerName.includes('click') && (lowerName.includes('order') || lowerName.includes('sale'))) ruleType = 'conversion';
+                        let ruleLevel = 'unknown';
+                        if (name.includes('[ASIN]')) ruleLevel = 'asin';
+                        else if (name.includes('[Campaign]')) ruleLevel = 'campaign';
+                        negativeProductRules.push({
+                            rowIndex: i, name: name, asin: asinMatch[1],
+                            productName: name.split('|')[0].trim(), ruleType: ruleType, ruleLevel: ruleLevel,
+                            currentCriteria: row[negativeColumnIndexes.keywordCriteria] || '',
+                            currentAcos: currentAcos
+                        });
+                    }
+                }
+                if (negativeWorkbook.SheetNames.length > 1) {
+                    const criteriaSheet = negativeWorkbook.Sheets[negativeWorkbook.SheetNames[1]];
+                    const criteriaJson = XLSX.utils.sheet_to_json(criteriaSheet, { header: 1 });
+                    negativeCriteriaProfiles = []; negativeCriteriaClickNumbers = []; negativeCriteriaNameMap = {};
+                    for (let i = 1; i < criteriaJson.length; i++) {
+                        const row = criteriaJson[i];
+                        if (row && row[1]) {
+                            const criteriaName = row[1].toString();
+                            negativeCriteriaProfiles.push(criteriaName);
+                            const clickMatch = criteriaName.match(/>=\s*(\d+)\s*Clicks\s*\(\s*0\s*Sales\s*\)/i);
+                            if (clickMatch) {
+                                const clickNum = parseInt(clickMatch[1]);
+                                negativeCriteriaClickNumbers.push(clickNum);
+                                negativeCriteriaNameMap[clickNum] = criteriaName;
+                            }
+                        }
+                    }
+                }
+                checkReadyToProcess();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ===================== PARSE NEGATIVE WORD RULES FILE =====================
+        function parseNegativeWordRulesFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                negativeWordWorkbook = XLSX.read(data, { type: 'array' });
+                const rulesSheet = negativeWordWorkbook.Sheets[negativeWordWorkbook.SheetNames[0]];
+                const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+                negativeWordHeaderIndex = -1;
+                negativeWordColumnIndexes = { name: -1, criteria: -1 };
+                for (let i = 0; i < Math.min(20, rulesJson.length); i++) {
+                    const row = rulesJson[i] || [];
+                    let nameIdx = -1, criteriaIdx = -1;
+                    row.forEach((cell, idx) => {
+                        if (!cell) return;
+                        const val = cell.toString().trim().toLowerCase();
+                        if (val === 'name' || val === 'name*' || val.includes('name*')) nameIdx = idx;
+                        if (val.includes('criteria profile')) criteriaIdx = idx;
+                    });
+                    if (nameIdx !== -1 && criteriaIdx !== -1) {
+                        negativeWordHeaderIndex = i;
+                        negativeWordColumnIndexes.name = nameIdx;
+                        negativeWordColumnIndexes.criteria = criteriaIdx;
+                        break;
+                    }
+                }
+                if (negativeWordHeaderIndex === -1) { negativeWordHeaderIndex = 1; negativeWordColumnIndexes.name = 2; negativeWordColumnIndexes.criteria = 6; }
+                negativeWordRuleRows = [];
+                for (let i = negativeWordHeaderIndex + 1; i < rulesJson.length; i++) {
+                    const row = rulesJson[i];
+                    if (!row) continue;
+                    const nameVal = row[negativeWordColumnIndexes.name];
+                    if (!nameVal) continue;
+                    const asinMatch = nameVal.match(/(B0[A-Z0-9]{8})/i);
+                    if (asinMatch) {
+                        let type = 'unknown';
+                        const lowerName = nameVal.toLowerCase();
+                        if (lowerName.includes('acos')) type = 'acos';
+                        else if (lowerName.includes('0 order') || lowerName.includes('conversion')) type = 'conversion';
+                        negativeWordRuleRows.push({
+                            rowIndex: i, name: nameVal, asin: asinMatch[1], type: type,
+                            currentCriteria: row[negativeWordColumnIndexes.criteria] || ''
+                        });
+                    }
+                }
+                if (negativeWordWorkbook.SheetNames.length > 1) {
+                    const criteriaSheet = negativeWordWorkbook.Sheets[negativeWordWorkbook.SheetNames[1]];
+                    const criteriaJson = XLSX.utils.sheet_to_json(criteriaSheet, { header: 1 });
+                    negativeWordCriteriaProfiles = [];
+                    for (let i = 1; i < criteriaJson.length; i++) {
+                        const row = criteriaJson[i];
+                        if (row && row[1]) negativeWordCriteriaProfiles.push(row[1].toString());
+                    }
+                }
+                checkReadyToProcess();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ===================== PARSE REVIVE RULES FILE =====================
+        function parseReviveRulesFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = new Uint8Array(e.target.result);
+                reviveWorkbook = XLSX.read(data, { type: 'array' });
+                const rulesSheet = reviveWorkbook.Sheets[reviveWorkbook.SheetNames[0]];
+                const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+
+                // Find header row (row 0)
+                const headerRow = rulesJson[0] || [];
+                reviveColumnIndexes = {
+                    name: findColumnIndex(headerRow, 'Name'),
+                    revivableCriteria: findColumnIndex(headerRow, 'Revivable criteria'),
+                    maxBid: findColumnIndex(headerRow, 'Max Bid $'),
+                    targetAcos: findColumnIndex(headerRow, 'Target ACOS')
+                };
+
+                // Parse product rules (starting from row 1)
+                reviveProductRules = [];
+                for (let i = 1; i < rulesJson.length; i++) {
+                    const row = rulesJson[i];
+                    const name = row[reviveColumnIndexes.name] || '';
+                    const asinMatch = name.match(/\|\s*(B0[A-Z0-9]+)\s*\|/i);
+                    if (asinMatch) {
+                        const productName = name.split('|')[0].trim();
+                        const currentCriteria = row[reviveColumnIndexes.revivableCriteria] || '';
+                        const acosMatch = currentCriteria.match(/(\d+)\s*%?\s*ACOS/i);
+                        const currentAcos = acosMatch ? parseInt(acosMatch[1]) : null;
+                        reviveProductRules.push({
+                            rowIndex: i, name: name, asin: asinMatch[1],
+                            productName: productName,
+                            currentMaxBid: row[reviveColumnIndexes.maxBid] || '',
+                            currentCriteria: currentCriteria,
+                            currentAcos: currentAcos
+                        });
+                    }
+                }
+
+                // Parse criteria profiles from sheet 2
+                if (reviveWorkbook.SheetNames.length > 1) {
+                    const criteriaSheet = reviveWorkbook.Sheets[reviveWorkbook.SheetNames[1]];
+                    const criteriaJson = XLSX.utils.sheet_to_json(criteriaSheet, { header: 1 });
+                    reviveCriteriaProfiles = [];
+                    reviveCriteriaAcosValues = [];
+                    reviveCriteriaNameMap = {};
+                    for (let i = 1; i < criteriaJson.length; i++) {
+                        const row = criteriaJson[i];
+                        if (row && row[1]) {
+                            const criteriaName = row[1].toString();
+                            reviveCriteriaProfiles.push(criteriaName);
+                            const acosMatch = criteriaName.match(/(\d+)\s*%?\s*ACOS/i);
+                            if (acosMatch) {
+                                const acosNum = parseInt(acosMatch[1]);
+                                reviveCriteriaAcosValues.push(acosNum);
+                                reviveCriteriaNameMap[acosNum] = criteriaName;
+                            }
+                        }
+                    }
+                }
+                checkReadyToProcess();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ===================== PROCESS BUTTON =====================
+        processBtn.addEventListener('click', () => {
+            if (bidWorkbook) processBidRules();
+            if (negativeWorkbook) processNegativeRules();
+            if (negativeWordWorkbook) processNegativeWordRules();
+            if (reviveWorkbook) processReviveRules();
+            // Show sections based on what was processed
+            document.getElementById('bidRulesSection').classList.toggle('hidden', !bidWorkbook);
+            document.getElementById('negativeRulesSection').classList.toggle('hidden', !negativeWorkbook);
+            document.getElementById('negativeWordRulesSection').classList.toggle('hidden', !negativeWordWorkbook);
+            document.getElementById('reviveRulesSection').classList.toggle('hidden', !reviveWorkbook);
+            showStep(2);
+        });
+
+        // ===================== PROCESS BID RULES =====================
+        function processBidRules() {
+            const productGroups = {};
+            bidProductRules.forEach(rule => {
+                if (!productGroups[rule.asin]) {
+                    productGroups[rule.asin] = { asin: rule.asin, productName: rule.productName, rules: {} };
+                }
+                productGroups[rule.asin].rules[rule.ruleType] = rule;
+            });
+            const results = [];
+            let successCount = 0, warningCount = 0, notFoundCount = 0, noDataCount = 0;
+            Object.values(productGroups).forEach(group => {
+                const csvProduct7 = productsData7Day.find(p => p.asin === group.asin);
+                const csvProduct14 = productsData14Day.find(p => p.asin === group.asin);
+                if (!csvProduct7) {
+                    notFoundCount++;
+                    results.push({ ...group, status: 'not_found', newMaxBid: null, newCriteria: null, criteriaAvailable: true });
+                    return;
+                }
+                if (csvProduct7.conversionRate === 0 && csvProduct7.orders === 0 && csvProduct7.clicks === 0) {
+                    // Check 14-day data
+                    if (!csvProduct14 || (csvProduct14.conversionRate === 0 && csvProduct14.orders === 0 && csvProduct14.clicks === 0)) {
+                        noDataCount++;
+                        results.push({ ...group, csvData: csvProduct7, status: 'no_data', newMaxBid: null, newCriteria: null, criteriaAvailable: true });
+                        return;
+                    }
+                }
+
+                // Determine which data source to use
+                let csvProduct = csvProduct7;
+                let using14Day = false;
+                const convPercent7 = csvProduct7.conversionRate * 100;
+
+                // Fallback to 14-day if: clicks ≤ 3 OR conversion > 50%
+                if (csvProduct7.clicks <= 3 || convPercent7 > 50) {
+                    if (csvProduct14) {
+                        // Check if 14-day has sufficient data (clicks > 3)
+                        if (csvProduct14.clicks <= 3) {
+                            noDataCount++;
+                            results.push({ ...group, csvData: csvProduct7, status: 'insufficient_data', newMaxBid: null, newCriteria: null, criteriaAvailable: true });
+                            return;
+                        }
+                        csvProduct = csvProduct14;
+                        using14Day = true;
+                    } else if (csvProduct7.clicks <= 3) {
+                        // No 14-day data available and 7-day insufficient
+                        noDataCount++;
+                        results.push({ ...group, csvData: csvProduct7, status: 'insufficient_data', newMaxBid: null, newCriteria: null, criteriaAvailable: true });
+                        return;
+                    }
+                }
+
+                let newMaxBid = null, newCriteria = null, criteriaAvailable = true, requiredClicks = null;
+                if (csvProduct.cpc > 0) newMaxBid = csvProduct.cpc;
+                if (csvProduct.conversionRate > 0) {
+                    const conversionPercent = csvProduct.conversionRate * 100;
+                    const clicksForOneOrder = 100 / conversionPercent;
+                    requiredClicks = Math.round(clicksForOneOrder * 3);
+                    if (bidCriteriaClickNumbers.includes(requiredClicks)) {
+                        newCriteria = bidCriteriaNameMap[requiredClicks];
+                    } else {
+                        criteriaAvailable = false;
+                        newCriteria = `>= ${requiredClicks} Clicks (0 Sales)`;
+                        warningCount++;
+                    }
+                }
+                successCount++;
+                results.push({ ...group, csvData: csvProduct, status: using14Day ? 'using_14day' : 'success', newMaxBid, newCriteria, criteriaAvailable, requiredClicks, using14Day });
+            });
+            bidProcessedResults = results;
+            updateBidRulesUI(results, successCount, warningCount, notFoundCount, noDataCount);
+        }
+
+        function updateBidRulesUI(results, successCount, warningCount, notFoundCount, noDataCount) {
+            document.getElementById('bidSummaryGrid').innerHTML = `
+                <div class="summary-card success"><div class="number">${successCount}</div><div class="label">Products to Update</div></div>
+                <div class="summary-card warning"><div class="number">${warningCount}</div><div class="label">Missing Criteria</div></div>
+                <div class="summary-card info"><div class="number">${notFoundCount}</div><div class="label">Not in CSV</div></div>
+                <div class="summary-card info"><div class="number">${noDataCount}</div><div class="label">No Data</div></div>`;
+            const tbody = document.getElementById('bidTableBody');
+            tbody.innerHTML = '';
+            results.forEach((result, idx) => {
+                const inchUpRule = result.rules?.inch_up;
+                const pauseRule = result.rules?.pause_click;
+                const acosRule = result.rules?.acos;
+                const currentMaxBid = inchUpRule?.currentMaxBid || '-';
+                const currentCriteria = pauseRule?.currentCriteria || '-';
+                let maxBidCell = '<span class="no-change">No change</span>';
+                let criteriaCell = '<span class="no-change">No change</span>';
+                let acosCell = '-';
+                let statusBadge = '';
+                if (result.status === 'success' || result.status === 'using_14day') {
+                    if (result.newMaxBid !== null) {
+                        const currentBidNum = parseFloat(currentMaxBid) || 0;
+                        if (Math.abs(result.newMaxBid - currentBidNum) >= 0.01) {
+                            maxBidCell = `<div class="value-change"><span class="old-value">${currentMaxBid}</span><span class="arrow">→</span><span class="new-value">${result.newMaxBid.toFixed(2)}</span></div>`;
+                        }
+                    }
+                    if (result.newCriteria !== null) {
+                        if (!result.criteriaAvailable) {
+                            criteriaCell = `<span class="badge badge-warning">⚠️ Create: ${result.newCriteria}</span>`;
+                        } else if (result.newCriteria !== currentCriteria) {
+                            criteriaCell = `<div class="value-change"><span class="old-value">${currentCriteria}</span><span class="arrow">→</span><span class="new-value">${result.newCriteria}</span></div>`;
+                        }
+                    }
+                    if (acosRule) {
+                        acosCell = `<input type="number" class="acos-input" data-type="bid" data-asin="${result.asin}" data-current="${acosRule.currentAcos}" placeholder="${acosRule.currentAcos}%" min="1" max="100">`;
+                    }
+                    if (result.using14Day) {
+                        statusBadge = '<span class="badge badge-info">📅 14-day</span>';
+                    } else {
+                        statusBadge = result.criteriaAvailable ? '<span class="badge badge-success">✓ Ready</span>' : '<span class="badge badge-warning">⚠️ Missing</span>';
+                    }
+                } else if (result.status === 'not_found') {
+                    statusBadge = '<span class="badge badge-info">Not in CSV</span>';
+                } else if (result.status === 'no_data') {
+                    statusBadge = '<span class="badge badge-info">No data</span>';
+                } else if (result.status === 'insufficient_data') {
+                    statusBadge = '<span class="badge badge-neutral">⚪ Insufficient</span>';
+                }
+                tbody.innerHTML += `<tr><td><strong>${result.productName}</strong></td><td><code>${result.asin}</code></td><td>${maxBidCell}</td><td>${criteriaCell}</td><td>${acosCell}</td><td>${statusBadge}</td></tr>`;
+            });
+        }
+
+        // ===================== PROCESS NEGATIVE RULES =====================
+        function processNegativeRules() {
+            const productGroups = {};
+            negativeProductRules.forEach(rule => {
+                if (!productGroups[rule.asin]) {
+                    productGroups[rule.asin] = { asin: rule.asin, productName: rule.productName, rules: {} };
+                }
+                const ruleKey = `${rule.ruleLevel}_${rule.ruleType}`;
+                productGroups[rule.asin].rules[ruleKey] = rule;
+            });
+            const results = [];
+            let successCount = 0, warningCount = 0, notFoundCount = 0, noDataCount = 0;
+            Object.values(productGroups).forEach(group => {
+                const csvProduct7 = productsData7Day.find(p => p.asin === group.asin);
+                const csvProduct14 = productsData14Day.find(p => p.asin === group.asin);
+                if (!csvProduct7) {
+                    notFoundCount++;
+                    results.push({ ...group, status: 'not_found', newCampaignCriteria: null, newAsinCriteria: null });
+                    return;
+                }
+
+                let csvProduct = csvProduct7;
+                let using14Day = false;
+                const convPercent7 = csvProduct7.conversionRate * 100;
+
+                // Fallback to 14-day if: clicks ≤ 3 OR conversion > 50% OR conversion = 0
+                if (csvProduct7.clicks <= 3 || convPercent7 > 50 || csvProduct7.conversionRate === 0) {
+                    if (csvProduct14 && csvProduct14.conversionRate > 0) {
+                        // Check if 14-day has sufficient data (clicks > 3)
+                        if (csvProduct14.clicks <= 3) {
+                            noDataCount++;
+                            results.push({ ...group, csvData: csvProduct7, status: 'insufficient_data' });
+                            return;
+                        }
+                        csvProduct = csvProduct14;
+                        using14Day = true;
+                    } else if (csvProduct7.conversionRate === 0 || csvProduct7.clicks <= 3) {
+                        noDataCount++;
+                        results.push({ ...group, csvData: csvProduct7, status: csvProduct7.conversionRate === 0 ? 'no_conversion' : 'insufficient_data' });
+                        return;
+                    }
+                }
+
+                let newCampaignClicks = null, newCampaignCriteria = null, campaignCriteriaAvailable = true;
+                let newAsinClicks = null, newAsinCriteria = null, asinCriteriaAvailable = true;
+                if (csvProduct.conversionRate > 0) {
+                    const convPercent = csvProduct.conversionRate * 100;
+                    const clicksPerOrder = 100 / convPercent;
+                    newCampaignClicks = Math.round(clicksPerOrder);
+                    newAsinClicks = Math.round(clicksPerOrder * 3);
+                    if (negativeCriteriaClickNumbers.includes(newCampaignClicks)) {
+                        newCampaignCriteria = negativeCriteriaNameMap[newCampaignClicks];
+                    } else {
+                        campaignCriteriaAvailable = false;
+                        newCampaignCriteria = `>= ${newCampaignClicks} Clicks (0 Sales)`;
+                        warningCount++;
+                    }
+                    if (negativeCriteriaClickNumbers.includes(newAsinClicks)) {
+                        newAsinCriteria = negativeCriteriaNameMap[newAsinClicks];
+                    } else {
+                        asinCriteriaAvailable = false;
+                        newAsinCriteria = `>= ${newAsinClicks} Clicks (0 Sales)`;
+                        warningCount++;
+                    }
+                }
+                successCount++;
+                results.push({
+                    ...group, csvData: csvProduct, status: using14Day ? 'using_14day' : 'success',
+                    newCampaignClicks, newCampaignCriteria, campaignCriteriaAvailable,
+                    newAsinClicks, newAsinCriteria, asinCriteriaAvailable, using14Day
+                });
+            });
+            negativeProcessedResults = results;
+            updateNegativeRulesUI(results, successCount, warningCount, notFoundCount, noDataCount);
+        }
+
+        function updateNegativeRulesUI(results, successCount, warningCount, notFoundCount, noDataCount) {
+            document.getElementById('negativeSummaryGrid').innerHTML = `
+                <div class="summary-card success"><div class="number">${successCount}</div><div class="label">Products to Update</div></div>
+                <div class="summary-card warning"><div class="number">${warningCount}</div><div class="label">Missing Criteria</div></div>
+                <div class="summary-card info"><div class="number">${notFoundCount}</div><div class="label">Not in CSV</div></div>
+                <div class="summary-card info"><div class="number">${noDataCount}</div><div class="label">No Conversion</div></div>`;
+            const tbody = document.getElementById('negativeTableBody');
+            tbody.innerHTML = '';
+            results.forEach((result, idx) => {
+                const campaignRule = result.rules?.campaign_conversion;
+                const asinRule = result.rules?.asin_conversion;
+                const currentCampaign = campaignRule?.currentCriteria || '-';
+                const currentAsin = asinRule?.currentCriteria || '-';
+                let campaignCell = '<span class="no-change">No change</span>';
+                let asinCell = '<span class="no-change">No change</span>';
+                let acosCell = '-';
+                let statusBadge = '';
+                if (result.status === 'success' || result.status === 'using_14day') {
+                    if (result.newCampaignCriteria) {
+                        if (!result.campaignCriteriaAvailable) {
+                            campaignCell = `<span class="badge badge-warning">⚠️ Create: ${result.newCampaignCriteria}</span>`;
+                        } else if (result.newCampaignCriteria !== currentCampaign) {
+                            campaignCell = `<div class="value-change"><span class="old-value" title="${currentCampaign}">${currentCampaign}</span><span class="arrow">→</span><span class="new-value" title="${result.newCampaignCriteria}">${result.newCampaignCriteria}</span></div>`;
+                        }
+                    }
+                    if (result.newAsinCriteria) {
+                        if (!result.asinCriteriaAvailable) {
+                            asinCell = `<span class="badge badge-warning">⚠️ Create: ${result.newAsinCriteria}</span>`;
+                        } else if (result.newAsinCriteria !== currentAsin) {
+                            asinCell = `<div class="value-change"><span class="old-value" title="${currentAsin}">${currentAsin}</span><span class="arrow">→</span><span class="new-value" title="${result.newAsinCriteria}">${result.newAsinCriteria}</span></div>`;
+                        }
+                    }
+                    const campaignAcos = result.rules?.campaign_acos;
+                    const asinAcos = result.rules?.asin_acos;
+                    let acosInputs = [];
+                    if (campaignAcos) acosInputs.push(`<div style="margin-bottom:4px;"><span style="font-size:0.75rem;color:#888;">Campaign:</span> <input type="number" class="acos-input" data-type="negative" data-asin="${result.asin}" data-level="campaign" data-current="${campaignAcos.currentAcos}" placeholder="${campaignAcos.currentAcos}%" min="1" max="100"></div>`);
+                    if (asinAcos) acosInputs.push(`<div><span style="font-size:0.75rem;color:#888;">ASIN:</span> <input type="number" class="acos-input" data-type="negative" data-asin="${result.asin}" data-level="asin" data-current="${asinAcos.currentAcos}" placeholder="${asinAcos.currentAcos}%" min="1" max="100"></div>`);
+                    acosCell = acosInputs.length > 0 ? acosInputs.join('') : '-';
+                    statusBadge = result.using14Day ? '<span class="badge badge-info">📅 14-day</span>' : '<span class="badge badge-success">✓ Ready</span>';
+                    if (!result.campaignCriteriaAvailable || !result.asinCriteriaAvailable) statusBadge = '<span class="badge badge-warning">⚠️ Missing</span>';
+                } else if (result.status === 'not_found') {
+                    statusBadge = '<span class="badge badge-info">Not in CSV</span>';
+                } else if (result.status === 'no_conversion') {
+                    campaignCell = '<span class="no-data">No conversion</span>';
+                    asinCell = '<span class="no-data">No conversion</span>';
+                    statusBadge = '<span class="badge badge-neutral">⚪ No Conv</span>';
+                } else if (result.status === 'insufficient_data') {
+                    campaignCell = '<span class="no-data">Insufficient</span>';
+                    asinCell = '<span class="no-data">Insufficient</span>';
+                    statusBadge = '<span class="badge badge-neutral">⚪ Insufficient</span>';
+                }
+                tbody.innerHTML += `<tr><td><strong>${result.productName}</strong></td><td><code>${result.asin}</code></td><td>${campaignCell}</td><td>${asinCell}</td><td>${acosCell}</td><td>${statusBadge}</td></tr>`;
+            });
+        }
+
+        // ===================== PROCESS NEGATIVE WORD RULES =====================
+        function processNegativeWordRules() {
+            const results = [];
+            let successCount = 0, acosCount = 0, warningCount = 0, notFoundCount = 0, insufficientCount = 0;
+            negativeWordRuleRows.forEach(rule => {
+                const result = { rule: rule, status: 'unchanged', csvData: null, newCriteria: null, newClicks: null, is14Day: false };
+                const prod7 = productsData7Day.find(p => p.asin === rule.asin);
+                const prod14 = productsData14Day.find(p => p.asin === rule.asin);
+                if (!prod7) { result.status = 'not_found_csv'; notFoundCount++; results.push(result); return; }
+                result.csvData = prod7;
+                if (rule.type === 'conversion') {
+                    let activeProd = prod7;
+                    const convPercent7 = prod7.conversionRate * 100;
+
+                    // Fallback to 14-day if: clicks ≤ 3 OR conversion > 50% OR conversion = 0
+                    if (prod7.clicks <= 3 || convPercent7 > 50 || prod7.conversionRate <= 0) {
+                        if (prod14 && prod14.conversionRate > 0) {
+                            // Check if 14-day has sufficient data (clicks > 3)
+                            if (prod14.clicks <= 3) {
+                                result.status = 'insufficient_data';
+                                insufficientCount++;
+                                results.push(result);
+                                return;
+                            }
+                            activeProd = prod14;
+                            result.is14Day = true;
+                        } else if (prod7.conversionRate <= 0 || prod7.clicks <= 3) {
+                            result.status = prod7.conversionRate <= 0 ? 'no_conversion' : 'insufficient_data';
+                            if (result.status === 'insufficient_data') insufficientCount++;
+                            results.push(result);
+                            return;
+                        }
+                    }
+
+                    const convPercent = activeProd.conversionRate * 100;
+                    const clicksPerOrder = 100 / convPercent;
+                    let targetClicks = Math.round(clicksPerOrder * 3);
+                    result.newClicks = targetClicks;
+                    const matchPattern = new RegExp(`>=\\s*${targetClicks}\\s*Clicks\\s*\\(0\\s*Sales\\)`, 'i');
+                    const profileMatch = negativeWordCriteriaProfiles.find(p => matchPattern.test(p));
+                    if (profileMatch) {
+                        if (rule.currentCriteria !== profileMatch) { result.newCriteria = profileMatch; result.status = 'ready'; successCount++; }
+                    } else { result.status = 'missing_criteria'; result.missingProfileName = `>= ${targetClicks} Clicks (0 Sales)`; warningCount++; }
+                } else if (rule.type === 'acos') { result.status = 'acos_manual'; acosCount++; }
+                results.push(result);
+            });
+            negativeWordProcessedResults = results;
+            updateNegativeWordRulesUI(results, successCount, acosCount, warningCount, notFoundCount, insufficientCount);
+        }
+
+        function updateNegativeWordRulesUI(results, successCount, acosCount, warningCount, notFoundCount, insufficientCount) {
+            document.getElementById('negativeWordSummaryGrid').innerHTML = `
+                <div class="summary-card success"><div class="number">${successCount}</div><div class="label">Auto-Update</div></div>
+                <div class="summary-card info"><div class="number">${acosCount}</div><div class="label">ACOS (Enter %)</div></div>
+                <div class="summary-card warning"><div class="number">${warningCount}</div><div class="label">Missing Criteria</div></div>
+                <div class="summary-card error"><div class="number">${notFoundCount}</div><div class="label">Not in CSV</div></div>
+                <div class="summary-card info"><div class="number">${insufficientCount || 0}</div><div class="label">Insufficient</div></div>`;
+            const tbody = document.getElementById('negativeWordTableBody');
+            tbody.innerHTML = '';
+            results.forEach((res, idx) => {
+                if (res.status === 'not_found_csv') return;
+                const ruleNameShort = res.rule.name.length > 50 ? res.rule.name.substring(0, 47) + '...' : res.rule.name;
+                const ruleCell = `<div style="font-size:0.9rem;font-weight:600;" title="${res.rule.name}">${ruleNameShort}</div><div style="font-size:0.8rem;color:#888;">Current: ${res.rule.currentCriteria || '-'}</div>`;
+                let convCell = '-';
+                if (res.rule.type === 'conversion') {
+                    if (res.status === 'ready') {
+                        convCell = `<div class="value-change"><span class="old-value">${res.rule.currentCriteria}</span><span class="arrow">→</span><span class="new-value">${res.newCriteria}</span></div><div style="font-size:0.75rem;color:#aaa;margin-top:4px;">Calc: ${res.newClicks} clicks ${res.is14Day ? '(14-day)' : ''}</div>`;
+                    } else if (res.status === 'missing_criteria') {
+                        convCell = `<span class="badge badge-warning">Missing: ${res.missingProfileName}</span>`;
+                    } else if (res.status === 'no_conversion') {
+                        convCell = '<span class="no-data">No conversion data</span>';
+                    }
+                }
+                let acosCell = '-';
+                if (res.rule.type === 'acos') {
+                    const match = res.rule.currentCriteria.match(/>=\s*(\d+)%/);
+                    const currentAcos = match ? match[1] : '';
+                    acosCell = `<input type="number" class="acos-input" data-type="negativeWord" data-idx="${idx}" placeholder="${currentAcos}" min="1" max="100"> %`;
+                }
+                let statusBadge = '';
+                if (res.status === 'ready') statusBadge = '<span class="badge badge-success">Update</span>';
+                else if (res.status === 'missing_criteria') statusBadge = '<span class="badge badge-error">Action Req</span>';
+                else if (res.status === 'acos_manual') statusBadge = '<span class="badge badge-info">Enter ACOS %</span>';
+                else statusBadge = '<span class="badge badge-neutral">-</span>';
+                tbody.innerHTML += `<tr><td>${ruleCell}</td><td><code>${res.rule.asin}</code></td><td>${convCell}</td><td>${acosCell}</td><td>${statusBadge}</td></tr>`;
+            });
+        }
+
+        // ===================== PROCESS REVIVE RULES =====================
+        function processReviveRules() {
+            const results = [];
+            let successCount = 0, warningCount = 0, notFoundCount = 0, noDataCount = 0;
+
+            reviveProductRules.forEach(rule => {
+                // Try to find product in 7-day data first, then 14-day
+                let csvProduct = productsData7Day.find(p => p.asin === rule.asin);
+                let dataSource = '7-day';
+
+                if (!csvProduct || csvProduct.cpc === 0) {
+                    // Try 14-day data as fallback
+                    const product14 = productsData14Day.find(p => p.asin === rule.asin);
+                    if (product14 && product14.cpc > 0) {
+                        csvProduct = product14;
+                        dataSource = '14-day';
+                    } else if (!csvProduct) {
+                        csvProduct = product14;
+                        dataSource = '14-day';
+                    }
+                }
+
+                if (!csvProduct) {
+                    notFoundCount++;
+                    results.push({
+                        ...rule,
+                        status: 'not_found',
+                        statusText: 'Not found in CSV',
+                        newMaxBid: null,
+                        dataSource: null
+                    });
+                    return;
+                }
+
+                // Check if product has CPC data
+                if (csvProduct.cpc === 0) {
+                    noDataCount++;
+                    results.push({
+                        ...rule,
+                        csvData: csvProduct,
+                        status: 'no_data',
+                        statusText: 'No CPC data',
+                        newMaxBid: null,
+                        dataSource: dataSource
+                    });
+                    return;
+                }
+
+                // Calculate new Max Bid from CPC
+                const newMaxBid = csvProduct.cpc;
+
+                successCount++;
+                results.push({
+                    ...rule,
+                    csvData: csvProduct,
+                    status: 'success',
+                    statusText: 'Ready to update',
+                    newMaxBid: newMaxBid,
+                    dataSource: dataSource
+                });
+            });
+
+            reviveProcessedResults = results;
+            updateReviveRulesUI(results, successCount, warningCount, notFoundCount, noDataCount);
+        }
+
+        function updateReviveRulesUI(results, successCount, warningCount, notFoundCount, noDataCount) {
+            document.getElementById('reviveSummaryGrid').innerHTML = `
+                <div class="summary-card success"><div class="number">${successCount}</div><div class="label">Products to Update</div></div>
+                <div class="summary-card warning"><div class="number">${warningCount}</div><div class="label">Missing Criteria</div></div>
+                <div class="summary-card info"><div class="number">${notFoundCount}</div><div class="label">Not in CSV</div></div>
+                <div class="summary-card info"><div class="number">${noDataCount}</div><div class="label">No Data</div></div>`;
+
+            const tbody = document.getElementById('reviveTableBody');
+            tbody.innerHTML = '';
+
+            results.forEach((result, idx) => {
+                const currentMaxBid = result.currentMaxBid || '-';
+                const currentAcos = result.currentAcos || '';
+
+                let maxBidCell = '<span class="no-change">No change</span>';
+                let criteriaCell = '-';
+                let dataSourceCell = '-';
+                let statusBadge = '';
+
+                if (result.status === 'success') {
+                    // Max Bid
+                    if (result.newMaxBid !== null) {
+                        const currentBidNum = parseFloat(currentMaxBid) || 0;
+                        const newBidNum = parseFloat(result.newMaxBid) || 0;
+                        if (Math.abs(newBidNum - currentBidNum) >= 0.01) {
+                            maxBidCell = `<div class="value-change"><span class="old-value">${currentMaxBid}</span><span class="arrow">→</span><span class="new-value">${result.newMaxBid.toFixed(2)}</span></div>`;
+                        } else {
+                            maxBidCell = `<span class="no-change">Same: ${result.newMaxBid.toFixed(2)}</span>`;
+                        }
+                    }
+
+                    // Revivable Criteria input (optional)
+                    criteriaCell = `<input type="number" class="acos-input" data-type="revive" data-asin="${result.asin}" data-current="${currentAcos}" placeholder="${currentAcos ? currentAcos + '%' : 'ACOS %'}" min="1" max="100" title="Current: ${result.currentCriteria || 'Not set'}">`;
+
+                    // Data source
+                    dataSourceCell = `<span style="font-size:0.8rem;color:${result.dataSource === '7-day' ? 'var(--success)' : 'var(--warning)'};">${result.dataSource}</span>`;
+
+                    statusBadge = '<span class="badge badge-success">✓ Ready</span>';
+                } else if (result.status === 'not_found') {
+                    criteriaCell = `<input type="number" class="acos-input" data-type="revive" data-asin="${result.asin}" data-current="${currentAcos}" placeholder="${currentAcos ? currentAcos + '%' : 'ACOS %'}" min="1" max="100">`;
+                    statusBadge = '<span class="badge badge-info">Not in CSV</span>';
+                } else if (result.status === 'no_data') {
+                    criteriaCell = `<input type="number" class="acos-input" data-type="revive" data-asin="${result.asin}" data-current="${currentAcos}" placeholder="${currentAcos ? currentAcos + '%' : 'ACOS %'}" min="1" max="100">`;
+                    dataSourceCell = result.dataSource ? `<span style="font-size:0.8rem;color:var(--warning);">${result.dataSource}</span>` : '-';
+                    statusBadge = '<span class="badge badge-info">No CPC</span>';
+                }
+
+                tbody.innerHTML += `<tr><td><strong>${result.productName}</strong></td><td><code>${result.asin}</code></td><td>${maxBidCell}</td><td>${criteriaCell}</td><td>${dataSourceCell}</td><td>${statusBadge}</td></tr>`;
+            });
+        }
+
+        // ===================== NAVIGATION =====================
+        function showStep(n) {
+            document.querySelectorAll('.step-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('step' + n).classList.remove('hidden');
+            document.querySelectorAll('.step-item').forEach((el, i) => {
+                el.classList.remove('active', 'completed');
+                if (i + 1 < n) el.classList.add('completed');
+                if (i + 1 === n) el.classList.add('active');
+            });
+        }
+
+        document.getElementById('backToStep1Btn').addEventListener('click', () => showStep(1));
+        document.getElementById('backToStep2Btn').addEventListener('click', () => showStep(2));
+        document.getElementById('restartBtn').addEventListener('click', () => location.reload());
+
+        // ===================== APPLY CHANGES BUTTON =====================
+        document.getElementById('applyChangesBtn').addEventListener('click', () => {
+            if (bidWorkbook) applyBidChanges();
+            if (negativeWorkbook) applyNegativeChanges();
+            if (negativeWordWorkbook) applyNegativeWordChanges();
+            if (reviveWorkbook) applyReviveChanges();
+            buildDownloadSections();
+            showStep(3);
+        });
+
+        // ===================== APPLY BID RULES CHANGES =====================
+        function applyBidChanges() {
+            const rulesSheet = bidWorkbook.Sheets[bidWorkbook.SheetNames[0]];
+            const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+            // Save original data before changes
+            bidOriginalData = rulesJson.map(row => row ? [...row] : []);
+            bidProcessedResults.forEach(result => {
+                if (result.status !== 'success' && result.status !== 'using_14day') return;
+                if (result.newMaxBid !== null && result.rules?.inch_up) {
+                    const rowIndex = result.rules.inch_up.rowIndex;
+                    if (rulesJson[rowIndex]) rulesJson[rowIndex][bidColumnIndexes.maxBid] = result.newMaxBid;
+                }
+                if (result.newCriteria !== null && result.criteriaAvailable && result.rules?.pause_click) {
+                    const rowIndex = result.rules.pause_click.rowIndex;
+                    if (rulesJson[rowIndex]) rulesJson[rowIndex][bidColumnIndexes.keywordCriteria] = result.newCriteria;
+                }
+                const acosInput = document.querySelector(`input.acos-input[data-type="bid"][data-asin="${result.asin}"]`);
+                if (acosInput && acosInput.value && result.rules?.acos) {
+                    const newAcos = parseFloat(acosInput.value);
+                    const currentAcos = parseFloat(acosInput.dataset.current) || 0;
+                    if (newAcos && newAcos !== currentAcos) {
+                        const rowIndex = result.rules.acos.rowIndex;
+                        if (rulesJson[rowIndex]) {
+                            rulesJson[rowIndex][bidColumnIndexes.targetAcos] = newAcos;
+                            const currentName = rulesJson[rowIndex][bidColumnIndexes.name];
+                            const updatedName = currentName.replace(/(\d+)%\s*ACOS/i, `${Math.round(newAcos)}% ACOS`);
+                            rulesJson[rowIndex][bidColumnIndexes.name] = updatedName;
+                        }
+                    }
+                }
+            });
+            const newSheet = XLSX.utils.aoa_to_sheet(rulesJson);
+            // Create a copy instead of modifying original (fixes highlight disappearing bug)
+            const outputWorkbook = JSON.parse(JSON.stringify(bidWorkbook));
+            outputWorkbook.Sheets[outputWorkbook.SheetNames[0]] = newSheet;
+            bidModifiedWorkbook = outputWorkbook;
+        }
+
+        // ===================== APPLY NEGATIVE RULES CHANGES =====================
+        function applyNegativeChanges() {
+            const rulesSheet = negativeWorkbook.Sheets[negativeWorkbook.SheetNames[0]];
+            const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+            // Save original data before changes
+            negativeOriginalData = rulesJson.map(row => row ? [...row] : []);
+            negativeProcessedResults.forEach(result => {
+                if (result.status !== 'success' && result.status !== 'using_14day') return;
+                if (result.newCampaignCriteria && result.campaignCriteriaAvailable && result.rules?.campaign_conversion) {
+                    const rule = result.rules.campaign_conversion;
+                    if (rulesJson[rule.rowIndex]) {
+                        rulesJson[rule.rowIndex][negativeColumnIndexes.keywordCriteria] = result.newCampaignCriteria;
+                        const currentName = rulesJson[rule.rowIndex][negativeColumnIndexes.name];
+                        const updatedName = currentName.replace(/(\d+)\s*Clicks/i, `${result.newCampaignClicks} Clicks`);
+                        rulesJson[rule.rowIndex][negativeColumnIndexes.name] = updatedName;
+                    }
+                }
+                if (result.newAsinCriteria && result.asinCriteriaAvailable && result.rules?.asin_conversion) {
+                    const rule = result.rules.asin_conversion;
+                    if (rulesJson[rule.rowIndex]) {
+                        rulesJson[rule.rowIndex][negativeColumnIndexes.keywordCriteria] = result.newAsinCriteria;
+                        const currentName = rulesJson[rule.rowIndex][negativeColumnIndexes.name];
+                        const updatedName = currentName.replace(/(\d+)\s*Clicks/i, `${result.newAsinClicks} Clicks`);
+                        rulesJson[rule.rowIndex][negativeColumnIndexes.name] = updatedName;
+                    }
+                }
+                // ACOS updates
+                const campaignAcosInput = document.querySelector(`input.acos-input[data-type="negative"][data-asin="${result.asin}"][data-level="campaign"]`);
+                if (campaignAcosInput && campaignAcosInput.value && result.rules?.campaign_acos) {
+                    const newAcos = parseFloat(campaignAcosInput.value);
+                    const rule = result.rules.campaign_acos;
+                    if (newAcos && rulesJson[rule.rowIndex]) {
+                        const newCriteriaProfile = findMatchingAcosCriteria(rule.currentCriteria, newAcos, negativeCriteriaProfiles);
+                        if (newCriteriaProfile) {
+                            rulesJson[rule.rowIndex][negativeColumnIndexes.keywordCriteria] = newCriteriaProfile;
+                            const currentName = rulesJson[rule.rowIndex][negativeColumnIndexes.name];
+                            rulesJson[rule.rowIndex][negativeColumnIndexes.name] = currentName.replace(/(\d+)%\s*ACOS/i, `${Math.round(newAcos)}% ACOS`);
+                        }
+                    }
+                }
+                const asinAcosInput = document.querySelector(`input.acos-input[data-type="negative"][data-asin="${result.asin}"][data-level="asin"]`);
+                if (asinAcosInput && asinAcosInput.value && result.rules?.asin_acos) {
+                    const newAcos = parseFloat(asinAcosInput.value);
+                    const rule = result.rules.asin_acos;
+                    if (newAcos && rulesJson[rule.rowIndex]) {
+                        const newCriteriaProfile = findMatchingAcosCriteria(rule.currentCriteria, newAcos, negativeCriteriaProfiles);
+                        if (newCriteriaProfile) {
+                            rulesJson[rule.rowIndex][negativeColumnIndexes.keywordCriteria] = newCriteriaProfile;
+                            const currentName = rulesJson[rule.rowIndex][negativeColumnIndexes.name];
+                            rulesJson[rule.rowIndex][negativeColumnIndexes.name] = currentName.replace(/(\d+)%\s*ACOS/i, `${Math.round(newAcos)}% ACOS`);
+                        }
+                    }
+                }
+            });
+            const newSheet = XLSX.utils.aoa_to_sheet(rulesJson);
+            const outputWorkbook = JSON.parse(JSON.stringify(negativeWorkbook));
+            outputWorkbook.Sheets[outputWorkbook.SheetNames[0]] = newSheet;
+            negativeModifiedWorkbook = outputWorkbook;
+        }
+
+        function findMatchingAcosCriteria(currentCriteria, newAcos, profiles) {
+            if (!currentCriteria) return null;
+            let pattern;
+            if (currentCriteria.includes('&')) {
+                const parts = currentCriteria.split('&');
+                const conversionPart = parts[0].trim();
+                const escapedConv = conversionPart.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                pattern = new RegExp(`^${escapedConv}\\s*&\\s*>=\\s*${newAcos}\\s*%\\s*ACOS`, 'i');
+            } else {
+                const matchIndex = currentCriteria.indexOf('>=');
+                if (matchIndex === -1) return null;
+                const prefix = currentCriteria.substring(0, matchIndex).trim();
+                const escapedPrefix = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                pattern = escapedPrefix ? new RegExp(`^${escapedPrefix}\\s*>=\\s*${newAcos}\\s*%\\s*ACOS`, 'i') : new RegExp(`^>=\\s*${newAcos}\\s*%\\s*ACOS`, 'i');
+            }
+            return profiles.find(profile => pattern.test(profile));
+        }
+
+        // ===================== APPLY NEGATIVE WORD RULES CHANGES =====================
+        function applyNegativeWordChanges() {
+            const sheet = negativeWordWorkbook.Sheets[negativeWordWorkbook.SheetNames[0]];
+            const sheetData = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+            // Save original data before changes
+            negativeWordOriginalData = sheetData.map(row => row ? [...row] : []);
+            negativeWordProcessedResults.forEach((res, idx) => {
+                if (res.status === 'ready' && res.newCriteria) {
+                    if (sheetData[res.rule.rowIndex]) sheetData[res.rule.rowIndex][negativeWordColumnIndexes.criteria] = res.newCriteria;
+                }
+                if (res.rule.type === 'acos') {
+                    const input = document.querySelector(`.acos-input[data-type="negativeWord"][data-idx="${idx}"]`);
+                    if (input && input.value) {
+                        const newAcos = input.value;
+                        const matchPattern = new RegExp(`>=\\s*${newAcos}%\\s*ACOS`, 'i');
+                        const profileMatch = negativeWordCriteriaProfiles.find(p => matchPattern.test(p));
+                        if (profileMatch && sheetData[res.rule.rowIndex]) {
+                            sheetData[res.rule.rowIndex][negativeWordColumnIndexes.criteria] = profileMatch;
+                            const currentName = sheetData[res.rule.rowIndex][negativeWordColumnIndexes.name];
+                            if (currentName) sheetData[res.rule.rowIndex][negativeWordColumnIndexes.name] = currentName.replace(/>= ?\d+%\s*ACOS/i, `>= ${newAcos}% ACOS`);
+                        }
+                    }
+                }
+            });
+            const newSheet = XLSX.utils.aoa_to_sheet(sheetData);
+            // Create a copy instead of modifying original (fixes highlight disappearing bug)
+            const outputWorkbook = JSON.parse(JSON.stringify(negativeWordWorkbook));
+            outputWorkbook.Sheets[outputWorkbook.SheetNames[0]] = newSheet;
+            negativeWordModifiedWorkbook = outputWorkbook;
+        }
+
+        // ===================== APPLY REVIVE RULES CHANGES =====================
+        function applyReviveChanges() {
+            const rulesSheet = reviveWorkbook.Sheets[reviveWorkbook.SheetNames[0]];
+            const rulesJson = XLSX.utils.sheet_to_json(rulesSheet, { header: 1 });
+            // Save original data before changes
+            reviveOriginalData = rulesJson.map(row => row ? [...row] : []);
+
+            let maxBidUpdatedCount = 0;
+            let criteriaUpdatedCount = 0;
+            const missingCriteriaErrors = [];
+
+            reviveProcessedResults.forEach(result => {
+                // Update Max Bid (only for success status)
+                if (result.status === 'success' && result.newMaxBid !== null) {
+                    const rowIndex = result.rowIndex;
+                    if (rulesJson[rowIndex]) {
+                        const currentBidNum = parseFloat(result.currentMaxBid) || 0;
+                        const newBidNum = parseFloat(result.newMaxBid) || 0;
+                        if (Math.abs(newBidNum - currentBidNum) >= 0.01) {
+                            rulesJson[rowIndex][reviveColumnIndexes.maxBid] = result.newMaxBid;
+                            maxBidUpdatedCount++;
+                        }
+                    }
+                }
+
+                // Update Revivable Criteria AND Target ACOS % if user entered a new value
+                const acosInput = document.querySelector(`input.acos-input[data-type="revive"][data-asin="${result.asin}"]`);
+                if (acosInput && acosInput.value) {
+                    const newAcos = parseInt(acosInput.value);
+                    const currentAcos = parseInt(acosInput.dataset.current) || 0;
+
+                    if (newAcos && newAcos !== currentAcos) {
+                        // Check if criteria profile exists
+                        if (reviveCriteriaAcosValues.includes(newAcos)) {
+                            const rowIndex = result.rowIndex;
+                            if (rulesJson[rowIndex]) {
+                                // Use exact criteria name from lookup for Revivable Criteria
+                                const exactCriteriaName = reviveCriteriaNameMap[newAcos];
+                                rulesJson[rowIndex][reviveColumnIndexes.revivableCriteria] = exactCriteriaName;
+
+                                // Also update Target ACOS % column with the number value
+                                rulesJson[rowIndex][reviveColumnIndexes.targetAcos] = newAcos;
+
+                                criteriaUpdatedCount++;
+                            }
+                        } else {
+                            // Criteria not found
+                            missingCriteriaErrors.push({ asin: result.asin, reqAcos: newAcos });
+                            // Still update Target ACOS %
+                            const rowIndex = result.rowIndex;
+                            if (rulesJson[rowIndex]) {
+                                rulesJson[rowIndex][reviveColumnIndexes.targetAcos] = newAcos;
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Alert for missing criteria
+            if (missingCriteriaErrors.length > 0) {
+                const missing = missingCriteriaErrors.map(e => `${e.asin}: ${e.reqAcos}% ACOS`).join(', ');
+                alert(`Some ACOS criteria profiles not found in lookup sheet:\n${missing}\n\nTarget ACOS was still updated, but Revivable Criteria was not changed.`);
+            }
+
+            // Convert back to sheet
+            const newSheet = XLSX.utils.aoa_to_sheet(rulesJson);
+            const outputWorkbook = JSON.parse(JSON.stringify(reviveWorkbook));
+            outputWorkbook.Sheets[outputWorkbook.SheetNames[0]] = newSheet;
+            reviveModifiedWorkbook = outputWorkbook;
+        }
+
+        // ===================== BUILD DOWNLOAD SECTIONS =====================
+        function buildDownloadSections() {
+            const container = document.getElementById('downloadSections');
+            container.innerHTML = '';
+            if (bidModifiedWorkbook) {
+                container.innerHTML += `
+                    <div class="download-section">
+                        <div class="download-info"><span class="icon">📊</span><div><h4>Bulk Bidding Rules</h4><p>Updated bid rules ready to upload</p></div></div>
+                        <div class="download-actions">
+                            <button class="btn btn-secondary" onclick="showPreview('bid')">👁️ Preview</button>
+                            <button class="btn btn-success" onclick="downloadBid()">⬇️ Download</button>
+                        </div>
+                    </div>`;
+            }
+            if (negativeModifiedWorkbook) {
+                container.innerHTML += `
+                    <div class="download-section">
+                        <div class="download-info"><span class="icon">🚫</span><div><h4>Bulk Negative Rules</h4><p>Updated negative rules ready to upload</p></div></div>
+                        <div class="download-actions">
+                            <button class="btn btn-secondary" onclick="showPreview('negative')">👁️ Preview</button>
+                            <button class="btn btn-success" onclick="downloadNegative()">⬇️ Download</button>
+                        </div>
+                    </div>`;
+            }
+            if (negativeWordModifiedWorkbook) {
+                container.innerHTML += `
+                    <div class="download-section">
+                        <div class="download-info"><span class="icon">🔤</span><div><h4>Bulk Negative Word Rules</h4><p>Updated word rules ready to upload</p></div></div>
+                        <div class="download-actions">
+                            <button class="btn btn-secondary" onclick="showPreview('negativeWord')">👁️ Preview</button>
+                            <button class="btn btn-success" onclick="downloadNegativeWord()">⬇️ Download</button>
+                        </div>
+                    </div>`;
+            }
+            if (reviveModifiedWorkbook) {
+                container.innerHTML += `
+                    <div class="download-section">
+                        <div class="download-info"><span class="icon">🔄</span><div><h4>Bulk Revive Rules</h4><p>Updated revive rules ready to upload</p></div></div>
+                        <div class="download-actions">
+                            <button class="btn btn-secondary" onclick="showPreview('revive')">👁️ Preview</button>
+                            <button class="btn btn-success" onclick="downloadRevive()">⬇️ Download</button>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        // ===================== DOWNLOAD FUNCTIONS =====================
+        function downloadBid() {
+            const timestamp = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(bidModifiedWorkbook, `BulkBiddingRulesTemplate_Updated_${timestamp}.xlsx`);
+        }
+        function downloadNegative() {
+            const timestamp = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(negativeModifiedWorkbook, `BulkNegativeRulesTemplate_Updated_${timestamp}.xlsx`);
+        }
+        function downloadNegativeWord() {
+            const timestamp = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(negativeWordModifiedWorkbook, `BulkNegativeWordRulesTemplate_Updated_${timestamp}.xlsx`);
+        }
+        function downloadRevive() {
+            const timestamp = new Date().toISOString().slice(0, 10);
+            XLSX.writeFile(reviveModifiedWorkbook, `BulkReviveRulesTemplate_Updated_${timestamp}.xlsx`);
+        }
+
+        // ===================== PREVIEW MODAL =====================
+        function showPreview(type) {
+            let workbook, title, originalData;
+            if (type === 'bid') {
+                workbook = bidModifiedWorkbook;
+                title = 'Bid Rules Preview';
+                originalData = bidOriginalData;
+            } else if (type === 'negative') {
+                workbook = negativeModifiedWorkbook;
+                title = 'Negative Rules Preview';
+                originalData = negativeOriginalData;
+            } else if (type === 'negativeWord') {
+                workbook = negativeWordModifiedWorkbook;
+                title = 'Negative Word Rules Preview';
+                originalData = negativeWordOriginalData;
+            } else if (type === 'revive') {
+                workbook = reviveModifiedWorkbook;
+                title = 'Revive Rules Preview';
+                originalData = reviveOriginalData;
+            }
+            if (!workbook) return;
+            document.getElementById('previewModalTitle').textContent = title;
+            const sheet = workbook.Sheets[workbook.SheetNames[0]];
+            const data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+            // Find header row - look for row containing "Name" or "Name*"
+            let headerRowIndex = 0;
+            for (let i = 0; i < Math.min(10, data.length); i++) {
+                const row = data[i] || [];
+                for (let j = 0; j < row.length; j++) {
+                    const cellVal = (row[j] || '').toString().toLowerCase().trim();
+                    if (cellVal === 'name' || cellVal === 'name*') {
+                        headerRowIndex = i;
+                        break;
+                    }
+                }
+                if (headerRowIndex > 0) break;
+            }
+            const headers = data[headerRowIndex] || [];
+
+            let html = '<div class="preview-table-wrapper"><table class="preview-table"><thead><tr>';
+            headers.forEach(h => {
+                const headerText = h ? String(h) : '';
+                html += `<th title="${headerText}">${headerText}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+
+            const startRow = headerRowIndex + 1;
+            const maxRows = Math.min(data.length, startRow + 100);
+
+            for (let i = startRow; i < maxRows; i++) {
+                const row = data[i] || [];
+                const origRow = (originalData && originalData[i]) ? originalData[i] : [];
+                if (!row.some(cell => cell !== undefined && cell !== '')) continue; // Skip empty rows
+                html += '<tr>';
+                for (let j = 0; j < headers.length; j++) {
+                    const val = row[j] !== undefined ? String(row[j]) : '';
+                    const origVal = origRow[j] !== undefined ? String(origRow[j]) : '';
+                    const displayVal = val.length > 50 ? val.substring(0, 47) + '...' : val;
+                    const isChanged = originalData && val !== origVal;
+                    const changedClass = isChanged ? ' class="changed"' : '';
+                    html += `<td${changedClass} title="${val.replace(/"/g, '&quot;')}">${displayVal}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+
+            if (data.length > maxRows) {
+                html += `<p style="text-align:center;color:var(--text-muted);margin-top:1rem;">Showing first 100 data rows of ${data.length - startRow} total rows</p>`;
+            }
+            document.getElementById('previewTableContainer').innerHTML = html;
+            document.getElementById('previewModal').classList.remove('hidden');
+        }
+
+        function closePreviewModal() {
+            document.getElementById('previewModal').classList.add('hidden');
+        }
+
+        document.getElementById('previewModal').addEventListener('click', (e) => {
+            if (e.target.id === 'previewModal') closePreviewModal();
+        });
+
+    </script>
+</body>
+
+</html>

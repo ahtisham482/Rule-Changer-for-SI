@@ -666,6 +666,105 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        /* Debug Panel */
+        .debug-panel {
+            margin-bottom: 24px;
+        }
+
+        .debug-panel .card-subtitle {
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: var(--text-secondary, #94a3b8);
+        }
+
+        .debug-chapter {
+            margin-bottom: 12px;
+        }
+
+        .chapter-header {
+            display: flex;
+            cursor: pointer;
+            user-select: none;
+            transition: filter 0.15s;
+        }
+
+        .chapter-header:hover {
+            filter: brightness(1.1);
+        }
+
+        .chapter-content {
+            display: none;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .debug-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .debug-stat {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .debug-stat .stat-label {
+            font-size: 11px;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 2px;
+        }
+
+        .debug-stat .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .debug-table {
+            width: 100%;
+            font-size: 12px;
+            border-collapse: collapse;
+        }
+
+        .debug-table th {
+            text-align: left;
+            padding: 6px 8px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #6b7280;
+            border-bottom: 2px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .debug-table td {
+            padding: 5px 8px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+            color: #cbd5e1;
+        }
+
+        .debug-decision-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .debug-sub-section {
+            margin-bottom: 16px;
+        }
+
+        .debug-sub-section h4 {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
     </style>
 </head>
 
@@ -741,6 +840,125 @@
                 </div>
                 <div class="actions">
                     <button class="btn btn-primary" id="processBtn" disabled>🔍 Process Files</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DEBUG PANEL -->
+        <section class="debug-panel" id="debugPanel" style="display:none;">
+            <div class="card">
+                <div class="card-title">
+                    <div class="icon">🔍</div>Debug Summary
+                </div>
+                <div class="card-subtitle">Behind-the-scenes breakdown of every processing step.</div>
+
+                <!-- Chapter 1: File Upload Summary -->
+                <div class="debug-chapter">
+                    <div class="chapter-header" onclick="toggleDebugChapter('upload')"
+                        style="background:rgba(59,130,246,0.15); padding:12px 16px; border-radius:6px; border:1px solid rgba(59,130,246,0.3);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                            <div>
+                                <span style="font-size:15px; font-weight:600; color:#60a5fa;">📦 Chapter 1: File Upload
+                                    Summary</span>
+                                <span id="debugUploadCount"
+                                    style="color:#93c5fd; margin-left:8px; font-size:13px;"></span>
+                            </div>
+                            <span id="uploadToggle" style="color:#60a5fa; font-size:16px;">▼</span>
+                        </div>
+                    </div>
+                    <div class="chapter-content" id="chapterUpload"
+                        style="padding:16px; background:rgba(30,41,59,0.5); border:1px solid rgba(59,130,246,0.3); border-top:none; border-radius:0 0 6px 6px;">
+                        <div id="debugUploadDetails"></div>
+                    </div>
+                </div>
+
+                <!-- Chapter 2: Product ASIN Matching -->
+                <div class="debug-chapter">
+                    <div class="chapter-header" onclick="toggleDebugChapter('matching')"
+                        style="background:rgba(20,184,166,0.15); padding:12px 16px; border-radius:6px; border:1px solid rgba(20,184,166,0.3);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                            <div>
+                                <span style="font-size:15px; font-weight:600; color:#2dd4bf;">🔗 Chapter 2: Product →
+                                    ASIN Matching</span>
+                                <span id="debugMatchingCount"
+                                    style="color:#5eead4; margin-left:8px; font-size:13px;"></span>
+                            </div>
+                            <span id="matchingToggle" style="color:#2dd4bf; font-size:16px;">▼</span>
+                        </div>
+                    </div>
+                    <div class="chapter-content" id="chapterMatching"
+                        style="padding:16px; background:rgba(30,41,59,0.5); border:1px solid rgba(20,184,166,0.3); border-top:none; border-radius:0 0 6px 6px;">
+                        <div id="debugMatchingDetails"></div>
+                    </div>
+                </div>
+
+                <!-- Chapter 3: Per-Rule-Type Decisions -->
+                <div class="debug-chapter">
+                    <div class="chapter-header" onclick="toggleDebugChapter('decisions')"
+                        style="background:rgba(139,92,246,0.15); padding:12px 16px; border-radius:6px; border:1px solid rgba(139,92,246,0.3);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                            <div>
+                                <span style="font-size:15px; font-weight:600; color:#a78bfa;">📊 Chapter 3:
+                                    Per-Rule-Type Decisions</span>
+                                <span id="debugDecisionsCount"
+                                    style="color:#c4b5fd; margin-left:8px; font-size:13px;"></span>
+                            </div>
+                            <span id="decisionsToggle" style="color:#a78bfa; font-size:16px;">▼</span>
+                        </div>
+                    </div>
+                    <div class="chapter-content" id="chapterDecisions"
+                        style="padding:16px; background:rgba(30,41,59,0.5); border:1px solid rgba(139,92,246,0.3); border-top:none; border-radius:0 0 6px 6px;">
+                        <div id="debugDecisionsDetails">
+                            <p style="font-size:13px; color:#6b7280; font-style:italic;">Click "Process Files" to see
+                                decisions.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chapter 4: Criteria Profile Lookup -->
+                <div class="debug-chapter">
+                    <div class="chapter-header" onclick="toggleDebugChapter('criteria')"
+                        style="background:rgba(34,197,94,0.15); padding:12px 16px; border-radius:6px; border:1px solid rgba(34,197,94,0.3);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                            <div>
+                                <span style="font-size:15px; font-weight:600; color:#4ade80;">⚙️ Chapter 4: Criteria
+                                    Profile Lookup</span>
+                                <span id="debugCriteriaCount"
+                                    style="color:#86efac; margin-left:8px; font-size:13px;"></span>
+                            </div>
+                            <span id="criteriaToggle" style="color:#4ade80; font-size:16px;">▼</span>
+                        </div>
+                    </div>
+                    <div class="chapter-content" id="chapterCriteria"
+                        style="padding:16px; background:rgba(30,41,59,0.5); border:1px solid rgba(34,197,94,0.3); border-top:none; border-radius:0 0 6px 6px;">
+                        <div id="debugCriteriaDetails">
+                            <p style="font-size:13px; color:#6b7280; font-style:italic;">Click "Process Files" to see
+                                criteria.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chapter 5: Apply & Results Summary -->
+                <div class="debug-chapter">
+                    <div class="chapter-header" onclick="toggleDebugChapter('results')"
+                        style="background:rgba(16,185,129,0.15); padding:12px 16px; border-radius:6px; border:1px solid rgba(16,185,129,0.3);">
+                        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                            <div>
+                                <span style="font-size:15px; font-weight:600; color:#34d399;">📋 Chapter 5: Apply &
+                                    Results Summary</span>
+                                <span id="debugResultsCount"
+                                    style="color:#6ee7b7; margin-left:8px; font-size:13px;"></span>
+                            </div>
+                            <span id="resultsToggle" style="color:#34d399; font-size:16px;">▼</span>
+                        </div>
+                    </div>
+                    <div class="chapter-content" id="chapterResults"
+                        style="padding:16px; background:rgba(30,41,59,0.5); border:1px solid rgba(16,185,129,0.3); border-top:none; border-radius:0 0 6px 6px;">
+                        <div id="debugResultsDetails">
+                            <p style="font-size:13px; color:#6b7280; font-style:italic;">Click "Apply All Changes" to
+                                see results.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1344,6 +1562,12 @@
             document.getElementById('negativeWordRulesSection').classList.toggle('hidden', !negativeWordWorkbook);
             document.getElementById('reviveRulesSection').classList.toggle('hidden', !reviveWorkbook);
             showStep(2);
+            // Debug: render chapters 1-4 (must be AFTER showStep to avoid being hidden)
+            document.getElementById('debugPanel').style.display = '';
+            renderDebugChapter1();
+            renderDebugChapter2();
+            renderDebugChapter3();
+            renderDebugChapter4();
         });
 
         // ===================== PROCESS BID RULES =====================
@@ -1828,6 +2052,8 @@
             if (negativeWordWorkbook) applyNegativeWordChanges();
             if (reviveWorkbook) applyReviveChanges();
             buildDownloadSections();
+            // Debug: render chapter 5
+            renderDebugChapter5();
             showStep(3);
         });
 
@@ -2194,6 +2420,232 @@
         document.getElementById('previewModal').addEventListener('click', (e) => {
             if (e.target.id === 'previewModal') closePreviewModal();
         });
+
+        // ===================== DEBUG MODE FUNCTIONS =====================
+        function esc(s) { if (typeof s !== 'string') return ''; return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+        function toggleDebugChapter(name) {
+            const map = { upload: 'Upload', matching: 'Matching', decisions: 'Decisions', criteria: 'Criteria', results: 'Results' };
+            const el = document.getElementById('chapter' + map[name]);
+            const toggle = document.getElementById(name + 'Toggle');
+            if (!el) return;
+            if (el.style.display === 'block') { el.style.display = 'none'; toggle.textContent = '\u25BC'; }
+            else { el.style.display = 'block'; toggle.textContent = '\u25B2'; }
+        }
+
+        function renderDebugChapter1() {
+            let filesUploaded = 0;
+            const fileList = [];
+            if (bidWorkbook) { filesUploaded++; fileList.push('📊 Bid Rules (' + bidWorkbook.SheetNames.length + ' sheets, ' + bidProductRules.length + ' rules)'); }
+            if (negativeWorkbook) { filesUploaded++; fileList.push('🚫 Negative Rules (' + negativeWorkbook.SheetNames.length + ' sheets, ' + negativeProductRules.length + ' rules)'); }
+            if (negativeWordWorkbook) { filesUploaded++; fileList.push('🔤 Neg Word Rules (' + negativeWordWorkbook.SheetNames.length + ' sheets, ' + negativeWordRuleRows.length + ' rules)'); }
+            if (reviveWorkbook) { filesUploaded++; fileList.push('🔄 Revive Rules (' + reviveWorkbook.SheetNames.length + ' sheets, ' + reviveProductRules.length + ' rules)'); }
+            document.getElementById('debugUploadCount').textContent = '(' + filesUploaded + ' templates)';
+            document.getElementById('debugUploadDetails').innerHTML = `
+                <div class="debug-summary-grid">
+                    <div class="debug-stat"><div class="stat-label">Templates Uploaded</div><div class="stat-value">${filesUploaded}</div></div>
+                    <div class="debug-stat"><div class="stat-label">7-Day Products</div><div class="stat-value" style="color:#4ade80;">${productsData7Day.length}</div></div>
+                    <div class="debug-stat"><div class="stat-label">14-Day Products</div><div class="stat-value" style="color:#60a5fa;">${productsData14Day.length}</div></div>
+                </div>
+                <div style="margin-top:12px;">
+                    ${fileList.map(f => '<div style="font-size:13px; color:#cbd5e1; padding:4px 0;">' + f + '</div>').join('')}
+                </div>`;
+        }
+
+        function renderDebugChapter2() {
+            let html = '';
+            let totalMatched = 0, totalNotFound = 0, totalNoData = 0;
+            const allResults = [];
+            if (bidProcessedResults.length) allResults.push({ type: '📊 Bid', results: bidProcessedResults });
+            if (negativeProcessedResults.length) allResults.push({ type: '🚫 Negative', results: negativeProcessedResults });
+            if (negativeWordProcessedResults.length) allResults.push({ type: '🔤 Neg Word', results: negativeWordProcessedResults.map(r => ({ asin: r.rule?.asin || '—', status: r.status, csvData: r.csvData, is14Day: r.is14Day || false })) });
+            if (reviveProcessedResults.length) allResults.push({ type: '🔄 Revive', results: reviveProcessedResults });
+            allResults.forEach(group => {
+                const matched = group.results.filter(r => r.status === 'success' || r.status === 'using_14day' || r.status === 'ready').length;
+                const notFound = group.results.filter(r => r.status === 'not_found' || r.status === 'not_found_csv').length;
+                const noData = group.results.filter(r => ['no_data', 'insufficient_data', 'no_conversion'].includes(r.status)).length;
+                totalMatched += matched; totalNotFound += notFound; totalNoData += noData;
+                html += '<div class="debug-sub-section"><h4 style="color:#94a3b8;">' + group.type + ' — ' + group.results.length + ' products</h4>';
+                html += '<table class="debug-table"><thead><tr><th>ASIN</th><th>Data Source</th><th>Status</th></tr></thead><tbody>';
+                group.results.forEach(r => {
+                    const asin = r.asin || '—';
+                    let src = '—';
+                    if (r.status === 'using_14day' || r.is14Day) src = '<span style="color:#60a5fa;">14-day</span>';
+                    else if (r.status === 'success' || r.status === 'ready') src = '<span style="color:#4ade80;">7-day</span>';
+                    else if (r.status === 'not_found' || r.status === 'not_found_csv') src = '<span style="color:#ef4444;">Not in CSV</span>';
+                    let badge = '';
+                    if (r.status === 'success' || r.status === 'using_14day' || r.status === 'ready') badge = '<span class="debug-decision-badge" style="background:rgba(34,197,94,0.2);color:#4ade80;">Matched</span>';
+                    else if (r.status === 'not_found' || r.status === 'not_found_csv') badge = '<span class="debug-decision-badge" style="background:rgba(239,68,68,0.2);color:#ef4444;">Not Found</span>';
+                    else badge = '<span class="debug-decision-badge" style="background:rgba(245,158,11,0.2);color:#f59e0b;">' + esc(r.status) + '</span>';
+                    html += '<tr><td style="font-family:monospace;">' + esc(asin) + '</td><td>' + src + '</td><td>' + badge + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+            });
+            document.getElementById('debugMatchingCount').textContent = '(' + totalMatched + ' matched, ' + totalNotFound + ' not found)';
+            document.getElementById('debugMatchingDetails').innerHTML = html || '<p style="color:#6b7280;">No results yet.</p>';
+        }
+
+        function renderDebugChapter3() {
+            let html = '';
+            let totalDecisions = 0;
+            // Bid Rules decisions
+            if (bidProcessedResults.length) {
+                totalDecisions += bidProcessedResults.length;
+                html += '<div class="debug-sub-section"><h4 style="color:#60a5fa;">📊 Bid Rule Decisions</h4>';
+                html += '<table class="debug-table"><thead><tr><th>Product</th><th>ASIN</th><th>Source</th><th>CPC→MaxBid</th><th>Conv%→Clicks→Criteria</th><th>Status</th></tr></thead><tbody>';
+                bidProcessedResults.forEach(r => {
+                    const src = r.using14Day ? '14d' : (r.status === 'success' ? '7d' : '—');
+                    const cpc = r.csvData ? '$' + (r.csvData.cpc || 0).toFixed(2) : '—';
+                    const bid = r.newMaxBid !== null ? ' → $' + r.newMaxBid.toFixed(2) : '';
+                    const conv = r.csvData ? (r.csvData.conversionRate * 100).toFixed(1) + '%' : '—';
+                    const clicks = r.requiredClicks ? ' → ' + r.requiredClicks + ' clicks' : '';
+                    const criteria = r.newCriteria ? ' → ' + (r.criteriaAvailable ? '✅' : '⚠️') : '';
+                    let badge = '';
+                    if (r.status === 'success' || r.status === 'using_14day') badge = '<span class="debug-decision-badge" style="background:rgba(34,197,94,0.2);color:#4ade80;">Ready</span>';
+                    else if (r.status === 'not_found') badge = '<span class="debug-decision-badge" style="background:rgba(239,68,68,0.2);color:#ef4444;">Not Found</span>';
+                    else badge = '<span class="debug-decision-badge" style="background:rgba(245,158,11,0.2);color:#f59e0b;">' + esc(r.status) + '</span>';
+                    html += '<tr><td>' + esc(r.productName || '') + '</td><td style="font-family:monospace;">' + esc(r.asin) + '</td><td>' + src + '</td><td>' + cpc + bid + '</td><td>' + conv + clicks + criteria + '</td><td>' + badge + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+            }
+            // Negative Rules decisions
+            if (negativeProcessedResults.length) {
+                totalDecisions += negativeProcessedResults.length;
+                html += '<div class="debug-sub-section"><h4 style="color:#f87171;">🚫 Negative Rule Decisions</h4>';
+                html += '<table class="debug-table"><thead><tr><th>Product</th><th>ASIN</th><th>Source</th><th>Campaign Clicks</th><th>ASIN Clicks</th><th>Status</th></tr></thead><tbody>';
+                negativeProcessedResults.forEach(r => {
+                    const src = r.using14Day ? '14d' : (r.status === 'success' ? '7d' : '—');
+                    const cc = r.newCampaignClicks !== null && r.newCampaignClicks !== undefined ? r.newCampaignClicks + (r.campaignCriteriaAvailable ? ' ✅' : ' ⚠️') : '—';
+                    const ac = r.newAsinClicks !== null && r.newAsinClicks !== undefined ? r.newAsinClicks + (r.asinCriteriaAvailable ? ' ✅' : ' ⚠️') : '—';
+                    let badge = '';
+                    if (r.status === 'success' || r.status === 'using_14day') badge = '<span class="debug-decision-badge" style="background:rgba(34,197,94,0.2);color:#4ade80;">Ready</span>';
+                    else if (r.status === 'not_found') badge = '<span class="debug-decision-badge" style="background:rgba(239,68,68,0.2);color:#ef4444;">Not Found</span>';
+                    else badge = '<span class="debug-decision-badge" style="background:rgba(245,158,11,0.2);color:#f59e0b;">' + esc(r.status) + '</span>';
+                    html += '<tr><td>' + esc(r.productName || '') + '</td><td style="font-family:monospace;">' + esc(r.asin) + '</td><td>' + src + '</td><td>' + cc + '</td><td>' + ac + '</td><td>' + badge + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+            }
+            // Negative Word Rules decisions
+            if (negativeWordProcessedResults.length) {
+                totalDecisions += negativeWordProcessedResults.length;
+                html += '<div class="debug-sub-section"><h4 style="color:#fbbf24;">🔤 Negative Word Rule Decisions</h4>';
+                html += '<table class="debug-table"><thead><tr><th>ASIN</th><th>Type</th><th>Source</th><th>Target Clicks</th><th>New Criteria</th><th>Status</th></tr></thead><tbody>';
+                negativeWordProcessedResults.forEach(r => {
+                    const asin = r.rule?.asin || '—';
+                    const type = r.rule?.type || '—';
+                    const src = r.is14Day ? '14d' : (r.csvData ? '7d' : '—');
+                    const clicks = r.newClicks !== null && r.newClicks !== undefined ? String(r.newClicks) : '—';
+                    const criteria = r.newCriteria ? esc(r.newCriteria).substring(0, 40) : (r.missingProfileName ? '<span style="color:#f59e0b;">⚠️ ' + esc(r.missingProfileName) + '</span>' : '—');
+                    let badge = '';
+                    if (r.status === 'ready') badge = '<span class="debug-decision-badge" style="background:rgba(34,197,94,0.2);color:#4ade80;">Ready</span>';
+                    else if (r.status === 'acos_manual') badge = '<span class="debug-decision-badge" style="background:rgba(59,130,246,0.2);color:#60a5fa;">Manual ACOS</span>';
+                    else if (r.status === 'not_found_csv') badge = '<span class="debug-decision-badge" style="background:rgba(239,68,68,0.2);color:#ef4444;">Not Found</span>';
+                    else badge = '<span class="debug-decision-badge" style="background:rgba(245,158,11,0.2);color:#f59e0b;">' + esc(r.status) + '</span>';
+                    html += '<tr><td style="font-family:monospace;">' + esc(asin) + '</td><td>' + type + '</td><td>' + src + '</td><td>' + clicks + '</td><td style="font-size:11px;">' + criteria + '</td><td>' + badge + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+            }
+            // Revive Rules decisions
+            if (reviveProcessedResults.length) {
+                totalDecisions += reviveProcessedResults.length;
+                html += '<div class="debug-sub-section"><h4 style="color:#2dd4bf;">🔄 Revive Rule Decisions</h4>';
+                html += '<table class="debug-table"><thead><tr><th>Product</th><th>ASIN</th><th>Source</th><th>CPC→New Max Bid</th><th>Status</th></tr></thead><tbody>';
+                reviveProcessedResults.forEach(r => {
+                    const src = r.dataSource || '—';
+                    const bid = r.newMaxBid !== null ? '$' + r.newMaxBid.toFixed(2) : '—';
+                    let badge = '';
+                    if (r.status === 'success') badge = '<span class="debug-decision-badge" style="background:rgba(34,197,94,0.2);color:#4ade80;">Ready</span>';
+                    else if (r.status === 'not_found') badge = '<span class="debug-decision-badge" style="background:rgba(239,68,68,0.2);color:#ef4444;">Not Found</span>';
+                    else badge = '<span class="debug-decision-badge" style="background:rgba(245,158,11,0.2);color:#f59e0b;">' + esc(r.status) + '</span>';
+                    html += '<tr><td>' + esc(r.productName || '') + '</td><td style="font-family:monospace;">' + esc(r.asin) + '</td><td>' + src + '</td><td>' + bid + '</td><td>' + badge + '</td></tr>';
+                });
+                html += '</tbody></table></div>';
+            }
+            document.getElementById('debugDecisionsCount').textContent = '(' + totalDecisions + ' decisions)';
+            document.getElementById('debugDecisionsDetails').innerHTML = html || '<p style="color:#6b7280;">No decisions to show.</p>';
+        }
+
+        function renderDebugChapter4() {
+            let html = '';
+            let totalProfiles = 0;
+            const sections = [];
+            if (bidCriteriaProfiles.length) sections.push({ label: '📊 Bid Criteria', profiles: bidCriteriaProfiles, clicks: bidCriteriaClickNumbers });
+            if (negativeCriteriaProfiles.length) sections.push({ label: '🚫 Negative Criteria', profiles: negativeCriteriaProfiles, clicks: negativeCriteriaClickNumbers });
+            if (negativeWordCriteriaProfiles.length) sections.push({ label: '🔤 Neg Word Criteria', profiles: negativeWordCriteriaProfiles, clicks: [] });
+            if (reviveCriteriaProfiles.length) sections.push({ label: '🔄 Revive Criteria', profiles: reviveCriteriaProfiles, clicks: [], acos: reviveCriteriaAcosValues });
+            sections.forEach(sec => {
+                totalProfiles += sec.profiles.length;
+                html += '<div class="debug-sub-section"><h4 style="color:#86efac;">' + sec.label + ' (' + sec.profiles.length + ' profiles)</h4>';
+                if (sec.clicks && sec.clicks.length) html += '<div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Click numbers: ' + sec.clicks.sort((a, b) => a - b).join(', ') + '</div>';
+                if (sec.acos && sec.acos.length) html += '<div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">ACOS values: ' + sec.acos.sort((a, b) => a - b).join('%, ') + '%</div>';
+                html += '<table class="debug-table"><thead><tr><th>#</th><th>Profile Name</th></tr></thead><tbody>';
+                sec.profiles.forEach((p, i) => { html += '<tr><td>' + (i + 1) + '</td><td style="font-size:11px;">' + esc(p) + '</td></tr>'; });
+                html += '</tbody></table></div>';
+            });
+            // Show missing criteria warnings
+            const missingWarnings = [];
+            bidProcessedResults.filter(r => r.criteriaAvailable === false).forEach(r => missingWarnings.push('Bid: ' + r.asin + ' needs ' + (r.requiredClicks || '?') + ' clicks'));
+            negativeProcessedResults.filter(r => r.campaignCriteriaAvailable === false).forEach(r => missingWarnings.push('Neg Campaign: ' + r.asin + ' needs ' + r.newCampaignClicks + ' clicks'));
+            negativeProcessedResults.filter(r => r.asinCriteriaAvailable === false).forEach(r => missingWarnings.push('Neg ASIN: ' + r.asin + ' needs ' + r.newAsinClicks + ' clicks'));
+            negativeWordProcessedResults.filter(r => r.status === 'missing_criteria').forEach(r => missingWarnings.push('Neg Word: ' + (r.rule?.asin || '?') + ' needs ' + (r.missingProfileName || '?')));
+            if (missingWarnings.length) {
+                html += '<div style="margin-top:12px; padding:10px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:6px;">';
+                html += '<div style="font-size:13px; font-weight:600; color:#f59e0b; margin-bottom:6px;">⚠️ Missing Criteria Profiles (' + missingWarnings.length + ')</div>';
+                missingWarnings.forEach(w => { html += '<div style="font-size:12px; color:#fbbf24; padding:2px 0;">' + esc(w) + '</div>'; });
+                html += '</div>';
+            }
+            document.getElementById('debugCriteriaCount').textContent = '(' + totalProfiles + ' profiles)';
+            document.getElementById('debugCriteriaDetails').innerHTML = html || '<p style="color:#6b7280;">No criteria profiles loaded.</p>';
+        }
+
+        function renderDebugChapter5() {
+            const types = [];
+            let totalSuccess = 0, totalWarning = 0, totalNotFound = 0, totalNoData = 0;
+            if (bidProcessedResults.length) {
+                const s = bidProcessedResults.filter(r => r.status === 'success' || r.status === 'using_14day').length;
+                const w = bidProcessedResults.filter(r => r.criteriaAvailable === false).length;
+                const nf = bidProcessedResults.filter(r => r.status === 'not_found').length;
+                const nd = bidProcessedResults.filter(r => ['no_data', 'insufficient_data'].includes(r.status)).length;
+                types.push({ label: '📊 Bid Rules', total: bidProcessedResults.length, success: s, warning: w, notFound: nf, noData: nd });
+                totalSuccess += s; totalWarning += w; totalNotFound += nf; totalNoData += nd;
+            }
+            if (negativeProcessedResults.length) {
+                const s = negativeProcessedResults.filter(r => r.status === 'success' || r.status === 'using_14day').length;
+                const w = negativeProcessedResults.filter(r => r.campaignCriteriaAvailable === false || r.asinCriteriaAvailable === false).length;
+                const nf = negativeProcessedResults.filter(r => r.status === 'not_found').length;
+                const nd = negativeProcessedResults.filter(r => ['no_data', 'insufficient_data', 'no_conversion'].includes(r.status)).length;
+                types.push({ label: '🚫 Negative Rules', total: negativeProcessedResults.length, success: s, warning: w, notFound: nf, noData: nd });
+                totalSuccess += s; totalWarning += w; totalNotFound += nf; totalNoData += nd;
+            }
+            if (negativeWordProcessedResults.length) {
+                const s = negativeWordProcessedResults.filter(r => r.status === 'ready').length;
+                const w = negativeWordProcessedResults.filter(r => r.status === 'missing_criteria').length;
+                const nf = negativeWordProcessedResults.filter(r => r.status === 'not_found_csv').length;
+                const nd = negativeWordProcessedResults.filter(r => ['insufficient_data', 'no_conversion'].includes(r.status)).length;
+                types.push({ label: '🔤 Neg Word Rules', total: negativeWordProcessedResults.length, success: s, warning: w, notFound: nf, noData: nd });
+                totalSuccess += s; totalWarning += w; totalNotFound += nf; totalNoData += nd;
+            }
+            if (reviveProcessedResults.length) {
+                const s = reviveProcessedResults.filter(r => r.status === 'success').length;
+                const nf = reviveProcessedResults.filter(r => r.status === 'not_found').length;
+                const nd = reviveProcessedResults.filter(r => r.status === 'no_data').length;
+                types.push({ label: '🔄 Revive Rules', total: reviveProcessedResults.length, success: s, warning: 0, notFound: nf, noData: nd });
+                totalSuccess += s; totalNotFound += nf; totalNoData += nd;
+            }
+            document.getElementById('debugResultsCount').textContent = '(' + totalSuccess + ' updated)';
+            let html = `<div class="debug-summary-grid">
+                <div class="debug-stat"><div class="stat-label">Total Updated</div><div class="stat-value" style="color:#4ade80;">${totalSuccess}</div></div>
+                <div class="debug-stat"><div class="stat-label">Warnings</div><div class="stat-value" style="color:#f59e0b;">${totalWarning}</div></div>
+                <div class="debug-stat"><div class="stat-label">Not Found</div><div class="stat-value" style="color:#ef4444;">${totalNotFound}</div></div>
+                <div class="debug-stat"><div class="stat-label">No Data</div><div class="stat-value">${totalNoData}</div></div>
+            </div>`;
+            html += '<table class="debug-table" style="margin-top:12px;"><thead><tr><th>Rule Type</th><th>Total</th><th>Updated</th><th>Warnings</th><th>Not Found</th><th>No Data</th></tr></thead><tbody>';
+            types.forEach(t => {
+                html += '<tr><td>' + t.label + '</td><td>' + t.total + '</td><td style="color:#4ade80;">' + t.success + '</td><td style="color:#f59e0b;">' + t.warning + '</td><td style="color:#ef4444;">' + t.notFound + '</td><td>' + t.noData + '</td></tr>';
+            });
+            html += '</tbody></table>';
+            document.getElementById('debugResultsDetails').innerHTML = html;
+        }
 
     </script>
 </body>

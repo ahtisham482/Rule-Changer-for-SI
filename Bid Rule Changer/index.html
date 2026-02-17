@@ -579,17 +579,9 @@
                     <label class="upload-zone" id="productsZone">
                         <input type="file" id="productsFile" accept=".csv">
                         <div class="upload-icon">📈</div>
-                        <h3>7-Day Products Data</h3>
-                        <p>CSV file with last 7 days product data</p>
+                        <h3>Products Performance Data</h3>
+                        <p>CSV file with recent 7-day product data</p>
                         <div class="file-name hidden" id="productsFileName"></div>
-                    </label>
-
-                    <label class="upload-zone" id="products14DayZone">
-                        <input type="file" id="products14DayFile" accept=".csv">
-                        <div class="upload-icon">📅</div>
-                        <h3>14-Day Products Data (Optional)</h3>
-                        <p>For products with high conversion (&gt;50%) or low clicks (&lt;3)</p>
-                        <div class="file-name hidden" id="products14DayFileName"></div>
                     </label>
                 </div>
 
@@ -694,7 +686,6 @@
         // Global State
         let rulesWorkbook = null;
         let productsData = [];
-        let productsData14Day = []; // 14-day data for high conversion/low click products
         let productRules = [];
         let criteriaProfiles = [];
         let criteriaClickNumbers = []; // Array of click numbers available in criteria
@@ -706,13 +697,10 @@
         // DOM Elements
         const rulesFileInput = document.getElementById('rulesFile');
         const productsFileInput = document.getElementById('productsFile');
-        const products14DayFileInput = document.getElementById('products14DayFile');
         const rulesZone = document.getElementById('rulesZone');
         const productsZone = document.getElementById('productsZone');
-        const products14DayZone = document.getElementById('products14DayZone');
         const rulesFileName = document.getElementById('rulesFileName');
         const productsFileName = document.getElementById('productsFileName');
-        const products14DayFileName = document.getElementById('products14DayFileName');
         const processBtn = document.getElementById('processBtn');
         const backBtn = document.getElementById('backBtn');
         const applyBtn = document.getElementById('applyBtn');
@@ -737,18 +725,7 @@
                 productsFileName.textContent = '✓ ' + file.name;
                 productsFileName.classList.remove('hidden');
                 productsZone.classList.add('has-file');
-                parseProductsFile(file, false);
-            }
-        });
-
-        // 14-Day Products File Handler
-        products14DayFileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                products14DayFileName.textContent = '✓ ' + file.name;
-                products14DayFileName.classList.remove('hidden');
-                products14DayZone.classList.add('has-file');
-                parseProductsFile(file, true);
+                parseProductsFile(file);
             }
         });
 
@@ -834,8 +811,8 @@
             reader.readAsArrayBuffer(file);
         }
 
-        // Parse Products CSV File (handles both 7-day and 14-day data)
-        function parseProductsFile(file, is14Day = false) {
+        // Parse Products CSV File
+        function parseProductsFile(file) {
             const reader = new FileReader();
             reader.onload = (e) => {
                 const text = e.target.result;
@@ -852,10 +829,9 @@
                 const ordersCol = findColumnIndex(headers, 'Orders');
                 const clicksCol = findColumnIndex(headers, 'Clicks');
 
-                const fileType = is14Day ? '14-day' : '7-day';
-                console.log(`${fileType} CSV Columns:`, { productCol, cpcCol, conversionCol, ordersCol, clicksCol });
+                console.log('CSV Columns:', { productCol, cpcCol, conversionCol, ordersCol, clicksCol });
 
-                const parsedData = [];
+                productsData = [];
                 for (let i = 1; i < lines.length; i++) {
                     const line = lines[i].trim();
                     if (!line) continue;
@@ -867,7 +843,7 @@
                     const asinMatch = productName.match(/^(B0[A-Z0-9]+)/i);
 
                     if (asinMatch) {
-                        parsedData.push({
+                        productsData.push({
                             fullName: productName,
                             asin: asinMatch[1],
                             cpc: parseFloat(values[cpcCol]) || 0,
@@ -878,14 +854,7 @@
                     }
                 }
 
-                // Store in appropriate array based on file type
-                if (is14Day) {
-                    productsData14Day = parsedData;
-                    console.log('14-Day Products Data:', productsData14Day.length, 'products loaded');
-                } else {
-                    productsData = parsedData;
-                    console.log('7-Day Products Data:', productsData.length, 'products loaded');
-                }
+                console.log('Products Data:', productsData.length, 'products loaded');
                 checkReadyToProcess();
             };
             reader.readAsText(file);
@@ -978,10 +947,9 @@
             const missingCriteria = [];
 
             Object.values(productGroups).forEach(group => {
-                const csvProduct7Day = productsData.find(p => p.asin === group.asin);
-                const csvProduct14Day = productsData14Day.find(p => p.asin === group.asin);
+                const csvProduct = productsData.find(p => p.asin === group.asin);
 
-                if (!csvProduct7Day) {
+                if (!csvProduct) {
                     notFoundInCSV.push(group);
                     results.push({
                         ...group,
@@ -994,64 +962,19 @@
                     return;
                 }
 
-                // Check if product has no data at all (0 orders, 0 clicks, 0 conversion)
-                if (csvProduct7Day.conversionRate === 0 && csvProduct7Day.orders === 0 && csvProduct7Day.clicks === 0) {
-                    // Check 14-day data as backup
-                    if (!csvProduct14Day || (csvProduct14Day.conversionRate === 0 && csvProduct14Day.orders === 0 && csvProduct14Day.clicks === 0)) {
-                        noDataProducts.push(group);
-                        results.push({
-                            ...group,
-                            csvData: csvProduct7Day,
-                            status: 'no_data',
-                            statusText: 'No conversion/click data',
-                            newMaxBid: null,
-                            newCriteria: null,
-                            criteriaAvailable: true
-                        });
-                        return;
-                    }
-                }
-
-                // Determine which data source to use
-                let csvProduct = csvProduct7Day;
-                let using14Day = false;
-                const convPercent7 = csvProduct7Day.conversionRate * 100;
-
-                // UNRELIABLE DATA DETECTION:
-                // Fallback to 14-day if: clicks <= 3 OR conversion > 50%
-                // These indicate statistically unreliable data
-                if (csvProduct7Day.clicks <= 3 || convPercent7 > 50) {
-                    if (csvProduct14Day && csvProduct14Day.conversionRate > 0) {
-                        // Check if 14-day has sufficient data (clicks > 3)
-                        if (csvProduct14Day.clicks <= 3) {
-                            noDataProducts.push(group);
-                            results.push({
-                                ...group,
-                                csvData: csvProduct7Day,
-                                status: 'insufficient_data',
-                                statusText: 'Not enough clicks (≤3) in both 7-day and 14-day data',
-                                newMaxBid: csvProduct7Day.cpc > 0 ? csvProduct7Day.cpc : null,
-                                newCriteria: null,
-                                criteriaAvailable: true
-                            });
-                            return;
-                        }
-                        csvProduct = csvProduct14Day;
-                        using14Day = true;
-                    } else if (csvProduct7Day.clicks <= 3) {
-                        // No 14-day data available and 7-day insufficient
-                        noDataProducts.push(group);
-                        results.push({
-                            ...group,
-                            csvData: csvProduct7Day,
-                            status: 'insufficient_data',
-                            statusText: 'Not enough clicks (≤3) - upload 14-day data',
-                            newMaxBid: csvProduct7Day.cpc > 0 ? csvProduct7Day.cpc : null,
-                            newCriteria: null,
-                            criteriaAvailable: true
-                        });
-                        return;
-                    }
+                // Check if product has data
+                if (csvProduct.conversionRate === 0 && csvProduct.orders === 0 && csvProduct.clicks === 0) {
+                    noDataProducts.push(group);
+                    results.push({
+                        ...group,
+                        csvData: csvProduct,
+                        status: 'no_data',
+                        statusText: 'No conversion/click data',
+                        newMaxBid: null,
+                        newCriteria: null,
+                        criteriaAvailable: true
+                    });
+                    return;
                 }
 
                 // Calculate new values
@@ -1076,7 +999,7 @@
                     // Check if criteria exists by checking if the click number is in our list
                     const criteriaExists = criteriaClickNumbers.includes(requiredClicks);
 
-                    console.log(`Product ${group.productName}: Conversion ${conversionPercent.toFixed(2)}%, Required clicks: ${requiredClicks}, Exists: ${criteriaExists}${using14Day ? ' (14-day data)' : ''}`);
+                    console.log(`Product ${group.productName}: Conversion ${conversionPercent.toFixed(2)}%, Required clicks: ${requiredClicks}, Exists: ${criteriaExists}`);
 
                     if (criteriaExists) {
                         // Use the EXACT criteria name from the lookup sheet (preserves original spacing)
@@ -1097,13 +1020,12 @@
                 results.push({
                     ...group,
                     csvData: csvProduct,
-                    status: using14Day ? 'using_14day' : 'success',
-                    statusText: using14Day ? 'Using 14-day data' : 'Ready to update',
+                    status: 'success',
+                    statusText: 'Ready to update',
                     newMaxBid: newMaxBid,
                     newCriteria: newCriteria,
                     criteriaAvailable: criteriaAvailable,
-                    requiredClicks: requiredClicks,
-                    using14Day: using14Day
+                    requiredClicks: requiredClicks
                 });
             });
 
@@ -1117,8 +1039,8 @@
 
         // Update Step 2 UI with results
         function updateStep2UI(results, notFoundInCSV, noDataProducts, missingCriteria) {
-            // Update summary counts - Include both regular success and 14-day data success
-            const successCount = results.filter(r => r.status === 'success' || r.status === 'using_14day').length;
+            // Update summary counts
+            const successCount = results.filter(r => r.status === 'success').length;
             document.getElementById('successCount').textContent = successCount;
             document.getElementById('warningCount').textContent = missingCriteria.length;
             document.getElementById('notFoundCount').textContent = notFoundInCSV.length;
